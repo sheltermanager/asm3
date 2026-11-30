@@ -1,5 +1,6 @@
 html {
-    max-height: 100vh;
+    max-height: 100dvh;
+    background-color: green;
 }
 #posbarcodeinputoverlay {
     position: fixed;
@@ -8,7 +9,7 @@ html {
     left: 0;
     right: 0;
     z-index: -1;
-    height: 100vh;
+    height: 100dvh;
 }
 
 #posbarcodeinput {
@@ -457,7 +458,7 @@ html {
 /* All small screens */
 @media screen and (max-width:800px) {
     html {
-        max-height: none;
+        max-height: 100dvh;
     }
     #postopleftpanel {
         /* min-height: 100vh; */
