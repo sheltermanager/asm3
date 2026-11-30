@@ -277,6 +277,7 @@ FTP_CONNECTION_TIMEOUT = get_integer("ftp_connection_timeout", 60)
 
 # FTP hosts and URLs for third party publishing services
 ADOPTAPET_FTP_HOST = get_string("adoptapet_ftp_host", "autoupload.adoptapet.com")
+ADOPTNEARBY_URL = get_string("adoptnearby_url", "")
 AKC_REUNITE_BASE_URL = get_string("akc_reunite_base_url", "")
 AKC_REUNITE_USER = get_string("akc_reunite_user", "")
 AKC_REUNITE_PASSWORD = get_string("akc_reunite_password", "")

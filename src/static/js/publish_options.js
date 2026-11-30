@@ -264,6 +264,12 @@ $(function() {
                                 '<option value="1">Do not generate and upload (not recommended)</option>', 
                                 classes: 'pbool preset' }
                         ]}, 
+                    { id: "tab-adoptnearby", title: "AdoptNearby", classes: "localeus", 
+                        info: 'Signup at <a target="_blank" href="https://www.adoptnearby.org">www.adoptnearby.org</a>.', 
+                        fields: [
+                            { id: "enabledan", label: _("Enabled"), type: "check", classes: 'enablecheck' }, 
+                            { id: "ankey", post_field: "AdoptNearbyKey", label: 'Key', type: "text" }
+                        ]}, 
                     { id: "tab-avidus", title: "AVID US Microchips", classes: 'localeus hasavidus', 
                         info: 'These settings are for registering microchips with new owner information to the AVID database. <br/>' + 
                         'Find out more at <a target="_blank" href="https://www.avidid.com/">www.avidid.com</a>', 

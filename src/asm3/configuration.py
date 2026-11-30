@@ -679,6 +679,9 @@ def adoption_checkout_processor(dbo: Database) -> str:
 def adoption_checkout_templateid(dbo: Database) -> int:
     return cint(dbo, "AdoptionCheckoutTemplateID")
 
+def adoptnearby_key(dbo: Database) -> str:
+    return cstring(dbo, "AdoptNearbyKey")
+
 def advanced_find_animal(dbo: Database) -> bool:
     return cboolean(dbo, "AdvancedFindAnimal")
 
