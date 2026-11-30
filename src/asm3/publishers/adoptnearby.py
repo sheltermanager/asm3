@@ -54,16 +54,16 @@ class AdoptNearbyPublisher(AbstractPublisher):
         anCount = 0
         for an in animals:
             anCount += 1
-            self.log("Processing: %s: %s (%d of %d)" % ( an["SHELTERCODE"], an["ANIMALNAME"], anCount, len(animals)))
             self.updatePublisherProgress(self.getProgress(anCount, len(animals)))
-
             # If the user cancelled, stop now
             if self.shouldStopPublishing(): 
                 self.stopPublishing()
                 return
             animal = self.processAnimal(an)
             if animal["photos"]:
-                animalslist.append(self.processAnimal(an))
+                animalslist.append(animal)
+                processed.append(an)
+                self.log("Processing: %s: %s (%d of %d)" % ( an["SHELTERCODE"], an["ANIMALNAME"], anCount, len(animals)))
             else:
                 self.log("Ignoring: %s: %s (%d of %d) - No photo" % ( an["SHELTERCODE"], an["ANIMALNAME"], anCount, len(animals)))
 
@@ -71,7 +71,7 @@ class AdoptNearbyPublisher(AbstractPublisher):
             "animals": animalslist
         }
         jsondata = asm3.utils.json(data)
-        self.log("Sending POST to %s to create/update listing." % (url))
+        self.log("Sending PUT to %s." % (url))
         r = asm3.utils.put_json(url, jsondata, headers=headers)
 
         if r["status"] != 200:
@@ -81,12 +81,10 @@ class AdoptNearbyPublisher(AbstractPublisher):
             errormsg = str(r["response"])
             # self.markAnimalPublished(an.ID, extra = errormsg)
         else:
-            self.log("HTTP %d, headers: %s, response: %s" % (r["status"], r["headers"], r["response"]))
-            self.logSuccess("Processed: %s: %s (%d)" % ( an["SHELTERCODE"], an["ANIMALNAME"], len(animals)))
-            # processed.append(an)
+            self.logSuccess("HTTP %d, headers: %s, response: %s" % (r["status"], r["headers"], r["response"]))
 
-        # Mark sent animals published
-        #self.markAnimalsPublished(processed, first=True)
+            # Mark sent animals published
+            self.markAnimalsPublished(processed, first=True)
 
         self.cleanup()
 
