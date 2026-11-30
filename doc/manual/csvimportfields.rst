@@ -35,6 +35,38 @@ days (for example), or update many animal bios in one go.
 When importing incident data from CSV files, the person fields supplied will be used as
 the caller.
 
+When processing person records that already exist, the system uses the PERSONCODE field to
+check and match up existing records. If no PERSONCODE is supplied the system will check for 
+matches using PERSONEMAIL or PERSONCELLPHONE if present, and then fall back to 
+PERSONFIRSTNAME, PERSONLASTNAME and PERSONADDRESS fields. Certain key fields will be 
+overwritten in matching records.
+
+These fields are:
+
+* PERSONTITLE / PERSONTITLE2
+* PERSONINITIALS /  PERSONINITIALS2
+* PERSONFIRSTNAME / PERSONFIRSTNAME2
+* PERSONNAME
+* PERSONADDRESS
+* PERSONCITY
+* PERSONSTATE
+* PERSONZIPCODE 
+* PERSONHOMEPHONE / PERSONHOMEPHONE2
+* PERSONWORKPHONE / PERSONWORKPHONE2
+* PERSONCELLPHONE / PERSONCELLPHONE2
+* PERSONEMAIL / PERSONEMAIL2
+* PERSONIDNUMBER / PERSONIDNUMBER2
+* IDENTIFICATIONNUMBER2
+* DATEOFBIRTH
+* DATEOFBIRTH2
+* MEMBERSHIPNUMBER
+* COMMENTS
+* MATCHACTIVE
+* MATCHSEX
+* MATCHSPECIES
+* MATCHAGEFROM
+* MATCHAGETO
+
 ACCOUNTSTRXDATE
     The date of the accounting transaction.
 ACCOUNTSAMOUNT
