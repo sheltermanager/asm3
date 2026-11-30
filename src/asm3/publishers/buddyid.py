@@ -115,7 +115,7 @@ class BuddyIDPublisher(AbstractPublisher):
                     self.log("Sending POST to %s to create listing: %s" % (url, jsondata))
                     r = asm3.utils.post_json(url, jsondata, authheaders)
                 else:
-                    url = f"{BUDDYID_BASE_URL}/v2/registry/{registration_id}"
+                    url = f"{BUDDYID_BASE_URL}/v2/{registration_id}"
                     self.log("Sending PUT to %s to update listing: %s" % (url, jsondata))
                     r = asm3.utils.put_json(url, jsondata, authheaders)
 
