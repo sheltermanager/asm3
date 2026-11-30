@@ -111,7 +111,7 @@ class BuddyIDPublisher(AbstractPublisher):
 
                 # If we had a registration_id, update the existing registration, otherwise create a new one.
                 if registration_id == "":
-                    url = f"{BUDDYID_BASE_URL}/v2/registry"
+                    url = f"{BUDDYID_BASE_URL}/api/v2/registry"
                     self.log("Sending POST to %s to create listing: %s" % (url, jsondata))
                     r = asm3.utils.post_json(url, jsondata, authheaders)
                 else:
