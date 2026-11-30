@@ -645,6 +645,7 @@ $(function() {
             $(".asm-apikeygenbutton").button({ icons: { primary: "ui-icon-arrowrefresh-1-s" }, text: false })
                 .click(function() {
                     $(this).parent().find("input").val( common.generate_uuid() );
+                    validate.dirty(true);
                 });
 
             $(".asm-copyapikeybutton").button({ icons: { primary: " ui-icon-clipboard" }, text: false })
