@@ -60,7 +60,12 @@ $(function() {
                 extra_button: true,
                 extra_button_text: _("Test"),
                 extra_button_callback: function(row) {
-                    window.open("report?id=" + row.ID);
+                    if (row.HTMLBODY.indexOf("MAIL") == 0) {
+                        window.open("mailmerge?id=" + row.ID);
+                    }
+                    else {
+                        window.open("report?id=" + row.ID);
+                    }
                 },
                 close_on_ok: false,
                 columns: 1,
