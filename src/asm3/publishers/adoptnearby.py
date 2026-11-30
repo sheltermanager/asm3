@@ -8,11 +8,11 @@ from .base import AbstractPublisher
 from asm3.sitedefs import ADOPTNEARBY_URL, SERVICE_URL
 from asm3.typehints import Database, Dict, List, PublishCriteria, ResultRow
 
-import sys
-
 class AdoptNearbyPublisher(AbstractPublisher):
     """
     Handles publishing to www.adoptnearby.org.
+    No removals are required. We simply send what we have for adoption and missing, 
+    previously published animals are removed at their end.
     """
     def __init__(self, dbo: Database, publishCriteria: PublishCriteria) -> None:
         publishCriteria.uploadDirectly = True
