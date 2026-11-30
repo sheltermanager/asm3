@@ -8,19 +8,25 @@ Import script for AniLog databases exported as CSV
 24th October, 2022
 """
 
-START_ID = 50000
-PATH = "/home/robin/tmp/asm3_import_data/anilog_rr0147/"
+START_ID = 1000
+PATH = "/home/robin/tmp/asm3_import_data/anilog_kb3681/"
 
 # If True, uses an empty string instead of the DBFS contents for testing so that it
 # is quick to load into a database and see the media entries. 
 # Should be FALSE for a production import.
 EMPTY_DBFS_FILES = False
 
+ANIMAL_ATTACHMENT_PATH = PATH + "Attachments/ECPL/Animal/"
+CONTACT_ATTACHMENT_PATH = PATH + "Attachments/ECPL/Contact/"
+
 # THIS IS USED IN ONE SPECIAL CASE - ANILOG IMPORTED RAIN RESCUE'S DATA FROM US, THEN
 # RAIN WANTED TO COME BACK, SO THIS CUTOFF IGNORES RECORDS BEFORE THIS DATE SINCE THEY
 # WILL ALREADY EXIST IN THE TARGET DATABASE.
 # Set to None to not use a cutoff.
-CUTOFF_DATE = asm.getdatetime_iso("2022-04-01 00:00:00") # Ignore records that are older than this date
+# CUTOFF_DATE = asm.getdatetime_iso("2022-04-01 00:00:00") # Ignore records that are older than this date
+CUTOFF_DATE = None
+
+DEFAULT_BREED = 261 # DSH, use 442 for Crossbreed
 
 # --- START OF CONVERSION ---
 
@@ -34,6 +40,7 @@ stocklevels = []
 waitinglists = []
 ppa = {}
 ppaid = {}
+pparef = {}
 ppo = {}
 ppoid = {}
 
@@ -63,7 +70,10 @@ print("DELETE FROM stocklevel WHERE ID >= %s;" % START_ID)
 print("DELETE FROM animalwaitinglist WHERE ID >= %s AND CreatedBy = 'conversion';" % START_ID)
 
 def getdate(d, todayIfNull=False):
-    o = asm.getdatetime_iso(d)
+    if " " in d: 
+        o = asm.getdate_bbddyyyy(d) # Weird format we saw in the last run, Feb 10 2026 12:00AM
+    else:
+        o = asm.getdate_ddmmyyyy(d)
     if todayIfNull and o is None: return asm.today()
     return o
 
@@ -71,30 +81,30 @@ def nonull(s):
     if s == "NULL": return ""
     return s
 
-for d in asm.csv_to_list(PATH + "Contacts.csv"):
+for d in asm.csv_to_list(PATH + "Contact_Details.csv"):
     # Ignore repeated headers
-    if d["ContactID"] == "ContactID": continue
+    if d["ContactId"] == "ContactId": continue
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
-    if asm.cint(d["ContactID"]) == 0: continue
+    if asm.cint(d["ContactId"]) == 0: continue
     if "Address2" not in d or d["Address2"] is None: continue
     # Ignore deleted rows
     if asm.cint(d["Deleted"]) == 1: continue
     # If this record was previously imported from ASM, record the id mapping and skip creating it
     if d["ContactRef"].find("ASM_") != -1:
-        ppoid[d["ContactID"]] = asm.cint(d["ContactRef"].replace("ASM_", ""))
+        ppoid[d["ContactId"]] = asm.cint(d["ContactRef"].replace("ASM_", ""))
         continue
     o = asm.Owner()
     owners.append(o)
-    ppo[d["ContactID"]] = o
-    ppoid[d["ContactID"]] = o.ID
-    o.OwnerTitle = d["TitleDescription"]
+    ppo[d["ContactId"]] = o
+    ppoid[d["ContactId"]] = o.ID
+    o.OwnerTitle = d["Title"]
     o.OwnerForeNames = d["FirstName"]
-    o.OwnerSurname = d["Lastname"]
+    o.OwnerSurname = d["LastName"]
     o.OwnerName = o.OwnerForeNames + " " + o.OwnerSurname
     o.OwnerAddress = d["Address1"]
     if d["Address2"] != "" and d["Address2"] != "NULL": o.OwnerAddress += "\n" + d["Address2"]
     o.OwnerTown = d["TownCity"]
-    o.OwnerCounty = nonull(d["CountyName"])
+    o.OwnerCounty = nonull(d["County"])
     o.OwnerPostcode = nonull(d["Postcode"])
     o.EmailAddress = nonull(d["EmailAddress"])
     o.HomeTelephone = nonull(d["HomePhone"])
@@ -110,7 +120,7 @@ for d in asm.csv_to_list(PATH + "Contacts.csv"):
 for d in asm.csv_to_list(PATH + "Contact_Notes.csv"):
     if d["Notes"] == "Record imported from Animal Shelter Manager": continue # Skip junk imported notes
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
-    if "ContactID" not in d or asm.cint(d["ContactID"]) == 0: continue
+    if "ContactId" not in d or asm.cint(d["ContactId"]) == 0: continue
     # Ignore any records before the cutoff
     if CUTOFF_DATE and getdate(d["EnteredOn"]) < CUTOFF_DATE: continue
     if d["ContactId"] in ppoid: # can assign notes even for existing ASM records we aren't creating in this import
@@ -125,16 +135,16 @@ for d in asm.csv_to_list(PATH + "Contact_Notes.csv"):
         l.Comments = d["Notes"]
 
 for d in asm.csv_to_list(PATH + "Contact_Types.csv"):
-    if d["contactid"] in ppo: # can only assign for records we created
-        o = ppo[d["contactid"]]
-        if d["Description"] == "Staff Member": o.IsStaff = 1
-        if d["Description"] == "Adopter": o.IsAdopter = 1
-        if d["Description"] == "Home Visitor": o.IsHomeChecker = 1
-        if d["Description"] == "Vet": o.IsVet = 1
-        if d["Description"] == "Fosterer": o.IsFosterer = 1
-        if d["Description"] == "Warden": o.IsACO = 1
+    if d["ContactId"] in ppo: # can only assign for records we created
+        o = ppo[d["ContactId"]]
+        if d["TypeName"] == "Staff Member": o.IsStaff = 1
+        if d["TypeName"] == "Adopter": o.IsAdopter = 1
+        if d["TypeName"] == "Home Visitor": o.IsHomeChecker = 1
+        if d["TypeName"] == "Vet": o.IsVet = 1
+        if d["TypeName"] == "Fosterer": o.IsFosterer = 1
+        if d["TypeName"] == "Warden": o.IsACO = 1
     
-for d in asm.csv_to_list(PATH + "Animals.csv"):
+for d in asm.csv_to_list(PATH + "Animal_Details.csv"):
     # Ignore repeated headers
     if d["AnimalId"] == "AnimalId": continue
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
@@ -149,38 +159,45 @@ for d in asm.csv_to_list(PATH + "Animals.csv"):
     animals.append(a)
     ppa[d["AnimalId"]] = a
     ppaid[d["AnimalId"]] = a.ID
-    if d["AnimalTypeName"] == "Cat":
+    pparef[d["AnimalRef"]] = d["AnimalId"]
+    if d["species"] == "Cat":
         a.AnimalTypeID = 11 # Unwanted Cat
-    elif d["AnimalTypeName"] == "Dog":
+    elif d["species"] == "Dog":
         a.AnimalTypeID = 2 # Unwanted Dog
     else:
         a.AnimalTypeID = 40 # Misc
-    a.SpeciesID = asm.species_id_for_name(d["AnimalTypeName"])
-    a.AnimalName = d["CurrentName"]
+    a.SpeciesID = asm.species_id_for_name(d["species"])
+    a.AnimalName = d["AnimalName"]
     if a.AnimalName.strip() == "":
         a.AnimalName = "(unknown)"
     a.DateOfBirth = getdate(d["DateOfBirth"]) or asm.today()
     a.ShelterCode = d["AnimalRef"]
     a.ShortCode = d["AnimalRef"]
-    a.Sex = asm.getsex_mf(d["gender"])
-    a.Neutered = d["Neutered"] == "Yes" and 1 or 0
-    asm.breed_ids(a, d["breed"], d["breed2"], default=442)
-    a.CrossBreed = d["CrossBreed"] == "1" and 1 or 0
+    a.Sex = asm.getsex_mf(d["Gender"])
+    if "Neutered" in d: a.Neutered = d["Neutered"] == "Yes" and 1 or 0
+    breed1 = ""
+    breed2 = ""
+    if "Breed" in d: breed1 = d["Breed"]
+    if "Breed2" in d: breed2 = d["Breed2"]
+    asm.breed_ids(a, breed1, breed2, default=DEFAULT_BREED)
+    if "CrossBreed" in d: a.CrossBreed = d["CrossBreed"] == "1" and 1 or 0
     a.BaseColourID = asm.colour_id_for_name(d["Colour"])
-    a.Size = asm.size_id_for_name(d["sizeName"])
-    if d["Chip1Number"] != "" and d["Chip1Number"] != "NULL":
-        a.Identichipped = 1
-        a.IdentichipNumber = d["Chip1Number"]
-        a.IdentichipDate = getdate(d["Chip1ImplantDate"])
-    if d["Chip2number"] != "" and d["Chip2number"] != "NULL":
-        a.Identichipped = 1
-        a.Identichip2Number = d["Chip2number"]
-        a.Identichip2Date = getdate(d["Chip2ImplantDate"])
+    if "sizeName" in d: a.Size = asm.size_id_for_name(d["sizeName"])
+    if "Chip1Number" in d:
+        if d["Chip1Number"] != "" and d["Chip1Number"] != "NULL":
+            a.Identichipped = 1
+            a.IdentichipNumber = d["Chip1Number"]
+            a.IdentichipDate = getdate(d["Chip1ImplantDate"])
+    if "Chip2number" in d: 
+        if d["Chip2number"] != "" and d["Chip2number"] != "NULL":
+            a.Identichipped = 1
+            a.Identichip2Number = d["Chip2number"]
+            a.Identichip2Date = getdate(d["Chip2ImplantDate"])
     a.Archived = 0
-    comments = "breed: " + d["breed"] + "/" + d["breed2"] + " " + d["OtherBreed"]
+    comments = "breed: " + breed1 + "/" + breed2 + " "
     comments += "\ncolour: " + d["Colour"]
-    if d["TattooNumber"] and d["TattooNumber"] != "NULL": comments += "\ntatoo: " + d["TattooNumber"]
-    if d["PassportNumber"] and d["PassportNumber"] != "NULL": comments += "\npassport: " + d["PassportNumber"]
+    if "TattooNumber" in d and d["TattooNumber"] and d["TattooNumber"] != "NULL": comments += "\ntatoo: " + d["TattooNumber"]
+    if "PassportNumber" in d and d["PassportNumber"] and d["PassportNumber"] != "NULL": comments += "\npassport: " + d["PassportNumber"]
     a.HiddenAnimalDetails = comments
     # Admission record will set non-shelter=0/archived=0
     a.NonShelterAnimal = 1
@@ -188,13 +205,15 @@ for d in asm.csv_to_list(PATH + "Animals.csv"):
     a.IsNotForRegistration = 0
     a.Archived = 1
     # Some readable fields we can use later when creating waiting lists
-    a.SpeciesName = d["AnimalTypeName"]
-    a.SexName = d["gender"]
+    a.SpeciesName = d["species"]
+    a.SexName = d["Gender"]
 
-for d in asm.csv_to_list(PATH + "Animal_BehaviourNotes.csv"):
+for d in asm.csv_to_list(PATH + "Animal_Behaviour.csv"):
     # Turn behaviour notes into logs
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
     if asm.cint(d["AnimalId"]) == 0: continue
+    # Can't do anything without a date
+    if "EnteredOn" not in d: continue
     # Ignore any records before the cutoff
     if CUTOFF_DATE and getdate(d["EnteredOn"]) < CUTOFF_DATE: continue
     if d["AnimalId"] in ppaid: 
@@ -209,6 +228,8 @@ for d in asm.csv_to_list(PATH + "Animal_BehaviourNotes.csv"):
         l.Comments = d["ObservationNotes"]
 
 for d in sorted(asm.csv_to_list(PATH + "Animal_Admissions.csv"), key=lambda k: getdate(k["AdmissionDate"], True)):
+    # Last export had AnimalId omitted, so grab it from AnimalRef first
+    if "AnimalId" not in d: d["AnimalId"] = pparef[d["AnimalRef"]]
     # Can only work for records we just created as we won't have an object for previous records
     if d["AnimalId"] not in ppa: continue
     # Ignore any records before the cutoff
@@ -231,16 +252,16 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Admissions.csv"), key=lambda k: g
     else:
         a.EntryReasonID = 17 # Surrender
         a.EntryTypeID = 1
-    if d["BroughtInByContactId"] in ppoid:
+    if "BroughtInByContactId" in d and d["BroughtInByContactId"] in ppoid:
         a.BroughtInByOwnerID = ppoid[d["BroughtInByContactId"]]
     a.HiddenAnimalDetails += "\nadmission reason: " + d["AdmissionReason"] + "\nhand in reason: " + d["HandInReason"]
-    a.ReasonForEntry = "%s %s" % (d["AdmissionReasonNotes"], d["AdmissionNotes"])
+    if "AdmissionReasonNotes" in d and "AdmissionNotes" in d: a.ReasonForEntry = "%s %s" % (d["AdmissionReasonNotes"], d["AdmissionNotes"])
 
 # The ownership history duplicates movements/rehoming, but can be used to identify non-shelter
 # animals who never came to the shelter (no admission record)
 # We deliberately do this before movements because we need to find the owner of these
 # non-shelter animals in order to put their owner on the waiting list when processing movements
-for d in asm.csv_to_list(PATH + "Animal_OwnershipHistory.csv"):
+for d in asm.csv_to_list(PATH + "Animal_Ownership.csv"):
     # Can only work for records we just created as we won't have an object for previous records
     if d["AnimalId"] not in ppa: continue
     odate = getdate(d["StartDate"]) or getdate(d["EndDate"])
@@ -267,7 +288,8 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Movements.csv"), key=lambda k: ge
     # If a MovementFee has been set, update the adoption fee on the animal record
     if asm.cint(d["MovementFee"]) > 0 and d["AnimalId"] in ppa:
         ppa[d["AnimalId"]].Fee = asm.cint(d["MovementFee"]) * 100
-    if d["LocationStatusName"] == "Rehomed":
+    movementtype = d["MovementType"]
+    if movementtype == "Rehomed":
         if d["LocationId"] not in ppoid: continue # skip missing people
         if d["AnimalId"] not in ppaid: continue # skip missing animals
         m = asm.Movement()
@@ -295,7 +317,7 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Movements.csv"), key=lambda k: ge
             od.AnimalID = m.AnimalID
             od.MovementID = m.ID
             od.Donation = asm.get_currency(d["DonationReceived"])
-    elif d["LocationStatusName"] == "Fostered":
+    elif movementtype == "Fostered":
         if d["LocationId"] not in ppoid: continue # skip missing people
         if d["AnimalId"] not in ppaid: continue # skip missing animals
         m = asm.Movement()
@@ -311,7 +333,7 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Movements.csv"), key=lambda k: ge
             a.ActiveMovementType = 2
             a.LastChangedDate = m.MovementDate
         movements.append(m)
-    elif d["LocationStatusName"] == "External Transfer":
+    elif movementtype == "External Transfer":
         if d["LocationId"] not in ppoid: continue # skip missing people
         if d["AnimalId"] not in ppaid: continue # skip missing animals
         m = asm.Movement()
@@ -328,25 +350,25 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Movements.csv"), key=lambda k: ge
             a.ActiveMovementType = 3
             a.LastChangedDate = m.MovementDate
         movements.append(m)
-    elif d["LocationStatusName"] == "On Site":
+    elif movementtype == "On Site":
         # Just record the location in the comments as it's all we can do
         if d["AnimalId"] not in ppa: continue
         a = ppa[d["AnimalId"]]
         a.HiddenAnimalDetails += "\nlocation: " + d["LocationName"]
-    elif d["LocationStatusName"] == "Put to Sleep":
+    elif movementtype == "Put to Sleep":
         if d["AnimalId"] in ppa:
             a = ppa[d["AnimalId"]]
             a.DeceasedDate = getdate(d["FromDate"])
             a.PutToSleep = 1
             a.PTSReasonID = 4
             a.Archived = 1
-    elif d["LocationStatusName"] == "Deceased":
+    elif movementtype == "Deceased":
         if d["AnimalId"] in ppa:
             a = ppa[d["AnimalId"]]
             a.DeceasedDate = getdate(d["FromDate"])
             a.PutToSleep = 0
             a.Archived = 1
-    elif d["LocationStatusName"] == "Waiting List":
+    elif movementtype == "Waiting List":
         if d["AnimalId"] in ppa:
             a = ppa[d["AnimalId"]]
             if a.OwnerID is None or a.OwnerID == 0: continue # can't do anything without an owner
@@ -363,16 +385,16 @@ for d in sorted(asm.csv_to_list(PATH + "Animal_Movements.csv"), key=lambda k: ge
             wl.CreatedDate = wl.DatePutOnList
             wl.LastChangedDate = wl.DateRemovedFromList or wl.DatePutOnList
            
-for d in asm.csv_to_list(PATH + "Animal_Vet_Treatments.csv"):
+for d in asm.csv_to_list(PATH + "Animal_Treatments.csv"):
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
-    if asm.cint(d["animalid"]) == 0: continue
+    if asm.cint(d["AnimalId"]) == 0: continue
     tdate = getdate(d["TreatmentDate"])
     if tdate is None: continue
     if CUTOFF_DATE and tdate < CUTOFF_DATE: continue
-    tcat = d["TreatmentCategory"]
+    tcat = d["TreatmentType"]
     tnotes = d["TreatmentNotes"]
-    if d["animalid"] in ppaid:
-        animalmedicals.append(asm.animal_regimen_single( ppaid[d["animalid"]], tdate, tcat, comments = tnotes ))
+    if d["AnimalId"] in ppaid:
+        animalmedicals.append(asm.animal_regimen_single( ppaid[d["AnimalId"]], tdate, tcat, comments = tnotes ))
 
 for d in asm.csv_to_list(PATH + "Animal_Attachments.csv"):
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
@@ -381,24 +403,27 @@ for d in asm.csv_to_list(PATH + "Animal_Attachments.csv"):
     if CUTOFF_DATE and getdate(d["DateAdded"]) < CUTOFF_DATE: continue
     # Ignore broken links
     if d["AnimalId"] not in ppaid: continue
-    filedata = asm.load_image_from_file(PATH + "attachments/" + d["AttachmentFileName"])
+    filedata = asm.load_image_from_file(ANIMAL_ATTACHMENT_PATH + d["FileName"])
     if EMPTY_DBFS_FILES: filedata = b"" 
-    notes = d["Notes"]
+    notes = ""
+    if "Notes" in d: notes = d["Notes"]
     if notes == "NULL": notes = ""
-    asm.media_file(0, ppaid[d["AnimalId"]], d["AttachmentFileName"], filedata, notes)
+    asm.media_file(0, ppaid[d["AnimalId"]], d["FileName"], filedata, notes)
 
-for d in asm.csv_to_list(PATH + "Animal_TreatmentAttachments.csv"):
+#for d in asm.csv_to_list(PATH + "Animal_TreatmentAttachments.csv"):
+# Not present in the last export we saw
+for d in []:
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
     if asm.cint(d["AnimalId"]) == 0: continue
     # Ignore any records before the cutoff
     if CUTOFF_DATE and getdate(d["DateAdded"]) < CUTOFF_DATE: continue
     # Ignore broken links
     if d["AnimalId"] not in ppaid: continue
-    filedata = asm.load_image_from_file(PATH + "attachments/" + d["AttachmentFileName"])
+    filedata = asm.load_image_from_file(CONTACT_ATTACHMENT_PATH + d["FileName"])
     if EMPTY_DBFS_FILES: filedata = b"" 
     notes = d["Notes"]
     if notes == "NULL": notes = ""
-    asm.media_file(0, ppaid[d["AnimalId"]], d["AttachmentFileName"], filedata, notes)
+    asm.media_file(0, ppaid[d["AnimalId"]], d["FileName"], filedata, notes)
 
 for d in asm.csv_to_list(PATH + "Contact_Attachments.csv"):
     # Ignore malformed rows - they only escape fields if they contain a comma, but not carriage returns
@@ -407,13 +432,16 @@ for d in asm.csv_to_list(PATH + "Contact_Attachments.csv"):
     if CUTOFF_DATE and getdate(d["DateAdded"]) < CUTOFF_DATE: continue
     # Ignore broken links
     if d["ContactId"] not in ppoid: continue
-    filedata = asm.load_image_from_file(PATH + "attachments/" + d["AttachmentFileName"])
+    filedata = asm.load_image_from_file(PATH + "attachments/" + d["FileName"])
     if EMPTY_DBFS_FILES: filedata = b"" 
-    notes = d["Notes"]
+    notes = ""
+    if "Notes" in d: notes = d["Notes"]
     if notes == "NULL": notes = ""
-    asm.media_file(3, ppoid[d["ContactId"]], d["AttachmentFileName"], filedata, notes)
+    asm.media_file(3, ppoid[d["ContactId"]], d["FileName"], filedata, notes)
 
-for d in asm.csv_to_list(PATH + "DrugStockReceipts.csv"):
+#for d in asm.csv_to_list(PATH + "DrugStockReceipts.csv"):
+# Not present in last export
+for d in []:
      # Ignore any records before the cutoff
     if CUTOFF_DATE and getdate(d["DateReceived"]) < CUTOFF_DATE: continue
     l = asm.StockLevel()

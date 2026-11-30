@@ -326,6 +326,10 @@ def getdate_ddmmmyy(s):
     s = remove_time(s)
     return parse_date(s, "%d-%b-%y")
 
+def getdate_bbddyyyy(s):
+    """ Parses dates in a weird format from AniLog: Feb 11 2020 12:00AM """
+    return parse_date(s, "%b %d %Y %I:%M%p")
+
 def getdate_jackcess(s):
     """ Parses dates in the Jackcess format: Thu Apr 23 00:00:00 BST 2015 """
     return parse_date(s, "%a %b %d %H:%M:%S %Z %Y")
@@ -1654,7 +1658,7 @@ def animal_regimen_single(animalid, dategiven, treatmentname, dosage = "", comme
     return "%s\n%s\n" % (am, amt)
 
 def load_image_from_file(fpath, case_sensitive = True):
-    """ Reads image data from a disk file or returns None if the file does not exist """
+    """ Reads file/image data from a disk file or returns None if the file does not exist """
     if case_sensitive and not os.path.exists(fpath): return None
     if not case_sensitive:
         # Search the directory for the filename and compare case insensitive, then
@@ -1672,7 +1676,8 @@ def load_image_from_file(fpath, case_sensitive = True):
         f = open(fpath, "rb")
         s = f.read()
         f.close()
-        s = scale_image(s) # scale down to appropriate size
+        if fpath.lower().endswith(".jpg"):
+            s = scale_image(s) # scale images down to appropriate size
         return s
     except:
         return None
