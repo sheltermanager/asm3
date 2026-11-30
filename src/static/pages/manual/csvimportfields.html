@@ -133,6 +133,37 @@ exist in the CSV data and have a value for that row.</p>
 days (for example), or update many animal bios in one go.</p>
 <p>When importing incident data from CSV files, the person fields supplied will be used as
 the caller.</p>
+<p>When processing person records that already exist, the system uses the PERSONCODE field to
+check and match up existing records. If no PERSONCODE is supplied the system will check for
+matches using PERSONEMAIL or PERSONCELLPHONE if present, and then fall back to
+PERSONFIRSTNAME, PERSONLASTNAME and PERSONADDRESS fields. Certain key fields will be
+overwritten in matching records.</p>
+<p>These fields are:</p>
+<ul class="simple">
+<li><p>PERSONTITLE / PERSONTITLE2</p></li>
+<li><p>PERSONINITIALS /  PERSONINITIALS2</p></li>
+<li><p>PERSONFIRSTNAME / PERSONFIRSTNAME2</p></li>
+<li><p>PERSONNAME</p></li>
+<li><p>PERSONADDRESS</p></li>
+<li><p>PERSONCITY</p></li>
+<li><p>PERSONSTATE</p></li>
+<li><p>PERSONZIPCODE</p></li>
+<li><p>PERSONHOMEPHONE / PERSONHOMEPHONE2</p></li>
+<li><p>PERSONWORKPHONE / PERSONWORKPHONE2</p></li>
+<li><p>PERSONCELLPHONE / PERSONCELLPHONE2</p></li>
+<li><p>PERSONEMAIL / PERSONEMAIL2</p></li>
+<li><p>PERSONIDNUMBER / PERSONIDNUMBER2</p></li>
+<li><p>IDENTIFICATIONNUMBER2</p></li>
+<li><p>DATEOFBIRTH</p></li>
+<li><p>DATEOFBIRTH2</p></li>
+<li><p>MEMBERSHIPNUMBER</p></li>
+<li><p>COMMENTS</p></li>
+<li><p>MATCHACTIVE</p></li>
+<li><p>MATCHSEX</p></li>
+<li><p>MATCHSPECIES</p></li>
+<li><p>MATCHAGEFROM</p></li>
+<li><p>MATCHAGETO</p></li>
+</ul>
 <dl class="simple">
 <dt>ACCOUNTSTRXDATE</dt><dd><p>The date of the accounting transaction.</p>
 </dd>

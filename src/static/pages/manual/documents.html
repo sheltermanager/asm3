@@ -53,6 +53,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Documents</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#pdf-directives">PDF Directives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#email-tokens-in-document-templates">Email Tokens in Document Templates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#media-flag-tokens-in-document-templates">Media Flag Tokens in Document Templates</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#electronic-signatures">Electronic Signatures</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#mobile-signing">Mobile Signing</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#user-signatures">User Signatures</a></li>
@@ -197,6 +198,15 @@ by using the {{SUBJECT}} token with custom text or a word key, see <a class="ref
 <p>Note that the TO token will be ignored if you are using this template with a mail merge.</p>
 <p>More than one email address can be included by adding the address separated by a comma:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{{</span><span class="n">BCC</span> <span class="n">example</span><span class="nd">@email</span><span class="o">.</span><span class="n">com</span><span class="p">,</span> <span class="n">example2</span><span class="nd">@email</span><span class="o">.</span><span class="n">com</span><span class="p">}}</span>
+</pre></div>
+</div>
+</section>
+<section id="media-flag-tokens-in-document-templates">
+<h2>Media Flag Tokens in Document Templates<a class="headerlink" href="#media-flag-tokens-in-document-templates" title="Link to this heading">¶</a></h2>
+<p>When creating document templates it is possible to include media flags that will be assigned
+to the document when generated and saved by using the {{MEDIAFLAGS}} token with flag names seperated
+by pipes or commas:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{{</span><span class="n">MEDIAFLAGS</span> <span class="n">Application</span> <span class="n">Form</span><span class="p">,</span> <span class="n">Sensitive</span> <span class="n">Data</span><span class="p">}}</span>
 </pre></div>
 </div>
 </section>
