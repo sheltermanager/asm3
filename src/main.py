@@ -839,7 +839,7 @@ class custom_icon(ASMEndpoint):
             return asm3.media.scale_image(icondata, f"{size}x{size}")
         else:
             self.content_type("image/png")
-            return asm3.utils.read_binary_file(f"static/images/logo/icon-{size}.png")
+            return asm3.utils.read_binary_file(f"{PATH}static/images/logo/icon-{size}.png")
 
 class custom_logo(ASMEndpoint):
     url = "custom_logo"
