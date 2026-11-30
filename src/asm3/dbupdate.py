@@ -24,7 +24,7 @@ import os, sys
 # All ASM3 tables
 TABLES = ( "accounts", "accountsrole", "accountstrx", "additional", "additionalfield",
     "adoption", "animal", "animalboarding", "animalcontrol", "animalcontrolanimal", "animalcontrolrole", "animalcost",
-    "animalcondition", "animaldiet", "animalentry", "animalfigures", "animalfiguresannual",  
+    "animalcondition", "animaldiet", "animalentry", "animalfigures", "animalfiguresannual", "animalfiguresonshelter", 
     "animalfound", "animallitter", "animallocation", "animallost", "animallostfoundmatch", 
     "animalmedical", "animalmedicaltreatment", "animalname", "animalpublished", "animalrole", 
     "animaltype", "animaltest", "animaltransport", "animalvaccination", "animalwaitinglist", "audittrail", 
@@ -61,7 +61,7 @@ TABLES_ASM2 = ( "accounts", "accountstrx", "additional", "additionalfield",
 
 # Tables that don't have an ID column (we don't create sequences for these tables for supporting dbs like postgres)
 TABLES_NO_ID_COLUMN = ( "accountsrole", "additional", "audittrail", "animalcontrolanimal", 
-    "animalcontrolrole", "animallostfoundmatch", "animalpublished", "animalrole", 
+    "animalcontrolrole", "animalfiguresonshelter", "animallostfoundmatch", "animalpublished", "animalrole", 
     "configuration", "customreportrole", "deletion", "onlineformincoming", 
     "ownerlookingfor", "ownerrole", "userrole" )
 
@@ -69,6 +69,7 @@ TABLES_NO_ID_COLUMN = ( "accountsrole", "additional", "audittrail", "animalcontr
 # to determine which tables to delete data from
 TABLES_DATA = ( "accountsrole", "accountstrx", "additional", "adoption", 
     "animal", "animalboarding", "animalcontrol", "animalcontrolanimal","animalcontrolrole", 
+    "animalfigures", "animalfiguresannual", "animalfiguresonshelter", 
     "animallocation", "animallostfoundmatch", "animalpublished", "animalrole", 
     "animalcondition", "animalcost", "animaldiet", "animalentry", "animalfigures", "animalfiguresannual", 
     "animalfound", "animallitter", "animallost", "animalmedical", "animalmedicaltreatment", "animalname",
