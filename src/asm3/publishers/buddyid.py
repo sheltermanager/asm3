@@ -4,7 +4,7 @@ import asm3.configuration
 import asm3.utils
 
 from .base import AbstractPublisher, get_microchip_data
-from asm3.sitedefs import BUDDYID_BASE_URL, BUDDYID_EMAIL, BUDDYID_PASSWORD, BUDDYID_SECRET
+from asm3.sitedefs import BUDDYID_BASE_URL, BUDDYID_EMAIL, BUDDYID_PASSWORD, BUDDYID_SECRET, BUDDYID_TOKEN
 from asm3.typehints import Database, PublishCriteria, ResultRow
 
 import sys
@@ -78,7 +78,7 @@ class BuddyIDPublisher(AbstractPublisher):
         #     return
 
         authheaders = {
-            "Authorization": f"Bearer {provider_code}",
+            "Authorization": f"Bearer {BUDDYID_TOKEN}",
             "Accept": "application/json",
             "Content-Type": "application/json",
             "x-vercel-protection-bypass": f"{BUDDYID_SECRET}"
@@ -111,7 +111,7 @@ class BuddyIDPublisher(AbstractPublisher):
 
                 # If we had a registration_id, update the existing registration, otherwise create a new one.
                 if registration_id == "":
-                    url = f"{BUDDYID_BASE_URL}/api/v2/registry"
+                    url = f"{BUDDYID_BASE_URL}/v2/registry"
                     self.log("Sending POST to %s to create listing: %s" % (url, jsondata))
                     r = asm3.utils.post_json(url, jsondata, authheaders)
                 else:
@@ -190,7 +190,9 @@ class BuddyIDPublisher(AbstractPublisher):
             "colorMarkings": an.BASECOLOURNAME
         }
         d["microchipNumber"] = an.IDENTICHIPNUMBER
-        d["providerCode"] = provider_code
+        d["provider"] = {
+            "id": provider_code
+        }
         return d
 
     def validate(self, an: ResultRow) -> bool:
