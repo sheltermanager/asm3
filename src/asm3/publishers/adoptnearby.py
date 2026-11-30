@@ -5,7 +5,7 @@ import asm3.medical
 import asm3.utils
 
 from .base import AbstractPublisher
-from asm3.sitedefs import ADOPTNEARBY_URL, VIDEO_ENABLED
+from asm3.sitedefs import ADOPTNEARBY_URL, SERVICE_URL
 from asm3.typehints import Database, Dict, List, PublishCriteria, ResultRow
 
 import sys
@@ -94,7 +94,14 @@ class AdoptNearbyPublisher(AbstractPublisher):
             "id": an.SHELTERCODE,
             "name": an.ANIMALNAME,
             "species": an.SPECIESNAME,
-            "photos": self.getPhotoUrls(an.ID)
+            "photos": self.getPhotoUrls(an.ID),
+            "breed": an.BREEDNAME,
+            "age": an.AGEGROUP,
+            "sex": an.SEXNAME,
+            "size": an.SIZENAME,
+            "description": an.ANIMALCOMMENTS,
+            "url": f"{SERVICE_URL}?account={self.dbo.name()}&method=animal_view&animalid={an.ID}",
+
         }
 
 
