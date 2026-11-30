@@ -64,12 +64,14 @@ class AdoptNearbyPublisher(AbstractPublisher):
             animal = self.processAnimal(an)
             if animal["photos"]:
                 animalslist.append(self.processAnimal(an))
+            else:
+                self.log("Ignoring: %s: %s (%d of %d) - No photo" % ( an["SHELTERCODE"], an["ANIMALNAME"], anCount, len(animals)))
 
         data = {
             "animals": animalslist
         }
         jsondata = asm3.utils.json(data)
-        self.log("Sending POST to %s to create/update listing: %s" % (url, jsondata))
+        self.log("Sending POST to %s to create/update listing." % (url))
         r = asm3.utils.put_json(url, jsondata, headers=headers)
 
         if r["status"] != 200:
