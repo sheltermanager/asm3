@@ -1048,6 +1048,9 @@ def csv_parse(s: str) -> List[Dict]:
                 if item.startswith("\""): item = item[1:]
                 if item.endswith("\""): item = item[0:len(item)-1]
                 items.append(item.strip()) # strip whitespace before storing the item
+                if rpos == len(s):
+                    pos[2] = True # EOF
+                    return items
             if not inquoted and (s[rpos:rpos+1] == "\n" or rpos == len(s)):
                 # Hit line break or end of file, move to the next line and return our set
                 pos[0] = rpos+1
