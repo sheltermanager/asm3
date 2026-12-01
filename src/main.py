@@ -833,7 +833,7 @@ class custom_icon(ASMEndpoint):
         dbo = o.dbo
         size = o.post["size"]
         self.cache_control(CACHE_ONE_DAY, 120)
-        if asm3.dbfs.file_exists(o.dbo, "icon.jpg"):
+        if dbo is not None and asm3.dbfs.file_exists(o.dbo, "icon.jpg"):
             self.content_type("image/jpg")
             icondata = asm3.dbfs.get_string_filepath(dbo, "/reports/icon.jpg")
             return asm3.media.scale_image(icondata, f"{size}x{size}")
