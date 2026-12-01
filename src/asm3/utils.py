@@ -661,26 +661,38 @@ def parse_qs(s: str) -> Dict[str, str]:
     """ Given a querystring, parses it and returns a dict of elements """
     return dict(urllib.parse.parse_qsl(s))
 
+def _rss_escape(s: str) -> str:
+    """ Substitutes/escapes any RSS/XML entities """
+    s = s.replace("&", "&amp;")
+    s = s.replace("<", "&lt;")
+    s = s.replace(">", "&gt;")
+    return s
+
 def rss(inner: str, title: str, link: str, description: str) -> str:
     """ Renders an RSS document """
-    return '<?xml version="1.0" encoding="UTF-8"?>' \
-        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" >' \
-        '<channel rdf:about="%s">' \
-        '<title>%s</title>' \
-        '<description>%s</description>' \
-        '<link>%s</link>' \
-        '</channel>' \
-        '%s' \
-        '</rdf:RDF>' % (BASE_URL, title, description, link, inner)
+    title = _rss_escape(title)
+    description = _rss_escape(description)
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' \
+        '<rss version="2.0">\n' \
+        '    <channel>\n' \
+        f'        <title>{title}</title>\n' \
+        f'        <link>{link}</link>\n' \
+        f'        <description>{description}</description>\n' \
+        f'        <generator>Animal Shelter Manager/{VERSION}</generator>\n' \
+        f'{inner}\n' \
+        '    </channel>\n' \
+        '</rss>'
 
 def rss_item(title: str, link: str, description: str) -> str:
-    return '<item rdf:about="%s">' \
-        '<title>%s</title>' \
-        '<link>%s</link>' \
-        '<description>' \
-        '%s' \
-        '</description>' \
-        '</item>' % (BASE_URL, title, link, description)
+    title = _rss_escape(title)
+    description = _rss_escape(description)
+    return '<item>\n' \
+        f'    <title>{title}</title>\n' \
+        f'    <link>{link}</link>\n' \
+        '    <description>\n' \
+        f'   {description}\n' \
+        '    </description>\n' \
+        '</item>\n' 
 
 def spaceleft(s: str, spaces: int) -> str:
     """
