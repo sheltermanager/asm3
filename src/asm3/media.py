@@ -663,7 +663,7 @@ def create_blank_document_media(dbo: Database, username: str, linktype: int, lin
     return mediaid
 
 def create_document_animalperson(dbo: Database, username: str, animalid: int, personid: int, 
-                                 template: str, content: bytes, retainfor: int = 0) -> Tuple[int, int]:
+                                 template: str, content: bytes, retainfor: int = 0, mediaflags: str = "") -> Tuple[int, int]:
     """
     Creates media records for an animal and a person sharing a document (same DBFS entry).
     The document itself will be stored on the person's path in the DBFS. The name given will
@@ -673,6 +673,7 @@ def create_document_animalperson(dbo: Database, username: str, animalid: int, pe
     template: The name of the template used to create the document
     content: The document contents (bytes str, will be converted if str given)
     retainfor: Number of years to retain this document (any non-integer or 0 = Indefinitely)
+    mediaflags: Any media flags to aassign to the new records (comma or | separated str)
     """
     path = get_dbfs_path(personid, PERSON)
     mediaida = dbo.get_id("media")
@@ -686,7 +687,7 @@ def create_document_animalperson(dbo: Database, username: str, animalid: int, pe
         "DBFSID":               dbfsid,
         "MediaSize":            len(content),
         "MediaSource":          MEDIASOURCE_DOCUMENT,
-        "MediaFlags":           "",
+        "MediaFlags":           asm3.utils.nulltostr(mediaflags).replace(",", "|") + "|",
         "MediaName":            "%d.html" % mediaida,
         "MediaMimeType":        "text/html",
         "MediaType":            0,
@@ -710,7 +711,7 @@ def create_document_animalperson(dbo: Database, username: str, animalid: int, pe
         "DBFSID":               dbfsid,
         "MediaSize":            len(content),
         "MediaSource":          MEDIASOURCE_DOCUMENT,
-        "MediaFlags":           "",
+        "MediaFlags":           asm3.utils.nulltostr(mediaflags).replace(",", "|") + "|",
         "MediaName":            "%d.html" % mediaidp,
         "MediaMimeType":        "text/html",
         "MediaType":            0,
@@ -731,7 +732,8 @@ def create_document_animalperson(dbo: Database, username: str, animalid: int, pe
     }, username, generateID=False)
     return (mediaida, mediaidp)
 
-def create_document_media(dbo: Database, username: str, linktype: int, linkid: int, template: str, content: bytes, retainfor: int = 0, mediaflags: str = "") -> int:
+def create_document_media(dbo: Database, username: str, linktype: int, linkid: int, template: str, 
+                          content: bytes, retainfor: int = 0, mediaflags: str = "") -> int:
     """
     Creates a new media record for a document for the link given.
     linktype: ANIMAL, PERSON, etc
@@ -739,6 +741,7 @@ def create_document_media(dbo: Database, username: str, linktype: int, linkid: i
     template: The name of the template used to create the document
     content: The document contents (bytes str, will be converted if str given)
     retainfor: Number of years to retain this document (any non-integer or 0 = Indefinitely)
+    mediaflags: Any media flags to aassign to the new records (comma or | separated str)
     """
     mediaid = dbo.get_id("media")
     path = get_dbfs_path(linkid, linktype)
