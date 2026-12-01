@@ -908,6 +908,9 @@ def avidus_apikey(dbo: Database) -> str:
 def buddyid_provider_code(dbo: Database) -> str:
     return cstring(dbo, "BuddyIDProviderCode")
 
+def buddyid_provider_id(dbo: Database) -> str:
+    return cstring(dbo, "BuddyIDProviderID")
+
 def cancel_reserves_on_adoption(dbo: Database) -> bool:
     return cboolean(dbo, "CancelReservesOnAdoption", DEFAULTS["CancelReservesOnAdoption"] == "Yes")
 

@@ -4,7 +4,7 @@ import asm3.configuration
 import asm3.utils
 
 from .base import AbstractPublisher, get_microchip_data
-from asm3.sitedefs import BUDDYID_BASE_URL, BUDDYID_EMAIL, BUDDYID_PASSWORD
+from asm3.sitedefs import BUDDYID_BASE_URL, BUDDYID_EMAIL, BUDDYID_PASSWORD, BUDDYID_SECRET, BUDDYID_TOKEN
 from asm3.typehints import Database, PublishCriteria, ResultRow
 
 import sys
@@ -35,9 +35,10 @@ class BuddyIDPublisher(AbstractPublisher):
         self.setStartPublishing()
 
         provider_code = asm3.configuration.buddyid_provider_code(self.dbo)
+        provider_id = asm3.configuration.buddyid_provider_id(self.dbo)
 
-        if provider_code == "":
-            self.setLastError("No BuddyID Provider Code has been set.")
+        if provider_code == "" and provider_id == "":
+            self.setLastError("No BuddyID Provider Code or Provider ID has been set.")
             self.cleanup()
             return
 
@@ -49,31 +50,12 @@ class BuddyIDPublisher(AbstractPublisher):
         # Make sure we don't try to register too many chips
         if self.checkMicrochipLimit(animals): return
 
-        # Authenticate to get our bearer token
-        url = f"{BUDDYID_BASE_URL}/login"
-        data = { "email": BUDDYID_EMAIL, "password": BUDDYID_PASSWORD }
-        self.log("Token request to %s: %s" % ( url, data)) 
-        try:
-            r = asm3.utils.post_form(url, data)
-            if r["status"] != 200:
-                self.setLastError("Authentication failed.")
-                self.logError("HTTP %d, headers: %s, response: %s" % (r["status"], r["headers"], r["response"]))
-                self.cleanup()
-                return
-            self.log("Response: %s" % r["response"])
-            token = asm3.utils.json_parse(r["response"])["access_token"]
-            # Create the HTTP headers we're going to send with each request
-            authheaders = {
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            }
-            self.log("Token received: %s" % token)
-        except Exception as err:
-            self.setLastError("Authentication failed.")
-            self.logError("Failed getting token: %s" % err, sys.exc_info())
-            self.cleanup()
-            return
+        authheaders = {
+            "Authorization": f"Bearer {BUDDYID_TOKEN}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "x-vercel-protection-bypass": f"{BUDDYID_SECRET}"
+        }
 
         processed_animals = []
         failed_animals = []
@@ -94,7 +76,7 @@ class BuddyIDPublisher(AbstractPublisher):
                 registration_id = asm3.animal.get_extra_id(self.dbo, an, IDTYPE_BUDDYID)
 
                 if not self.validate(an): continue
-                data = self.processAnimal(an, provider_code)
+                data = self.processAnimal(an, provider_code, provider_id)
                 jsondata = asm3.utils.json(data)
 
                 # Add a delay between requests due to BuddyID throttling
@@ -102,11 +84,11 @@ class BuddyIDPublisher(AbstractPublisher):
 
                 # If we had a registration_id, update the existing registration, otherwise create a new one.
                 if registration_id == "":
-                    url = f"{BUDDYID_BASE_URL}/v1/registry"
+                    url = f"{BUDDYID_BASE_URL}/v2/registry"
                     self.log("Sending POST to %s to create listing: %s" % (url, jsondata))
                     r = asm3.utils.post_json(url, jsondata, authheaders)
                 else:
-                    url = f"{BUDDYID_BASE_URL}/v1/registry/{registration_id}"
+                    url = f"{BUDDYID_BASE_URL}/v2/{registration_id}"
                     self.log("Sending PUT to %s to update listing: %s" % (url, jsondata))
                     r = asm3.utils.put_json(url, jsondata, authheaders)
 
@@ -146,7 +128,7 @@ class BuddyIDPublisher(AbstractPublisher):
 
         self.cleanup()
 
-    def processAnimal(self, an: ResultRow, provider_code: str) -> str:
+    def processAnimal(self, an: ResultRow, provider_code: str, provider_id: str = "") -> str:
         """ Processes an animal record and returns a data dictionary for upload as JSON """
         d = {}
         address = self.splitAddress(an.CURRENTOWNERADDRESS)
@@ -181,7 +163,14 @@ class BuddyIDPublisher(AbstractPublisher):
             "colorMarkings": an.BASECOLOURNAME
         }
         d["microchipNumber"] = an.IDENTICHIPNUMBER
-        d["providerCode"] = provider_code
+        if provider_code:
+            d["providerCode"] = provider_code
+        if provider_id:
+            d["provider"] = {
+                "id": provider_id
+            }
+            
+
         return d
 
     def validate(self, an: ResultRow) -> bool:
