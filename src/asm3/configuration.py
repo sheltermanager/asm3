@@ -1162,6 +1162,9 @@ def email_due_payment_template(dbo: Database) -> int:
 def email_empty_reports(dbo: Database) -> bool:
     return cboolean(dbo, "EmailEmptyReports", DEFAULTS["EmailEmptyReports"] == "Yes")
 
+def fi_nano_token(dbo: Database) -> str:
+    return cstring(dbo, "FiNanoToken")
+
 def email_licence_reminder(dbo: Database) -> bool:
     return cboolean(dbo, "EmailLicenceReminder", DEFAULTS["EmailLicenceReminder"] == "Yes")
 

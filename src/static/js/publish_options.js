@@ -450,6 +450,13 @@ $(function() {
 
                             }
                         ]}, 
+                    { id: "tab-finano", title: "Fi Nano Microchips", classes: 'localeus', 
+                        info: 'These settings are for uploading new owner information to the Fi Nano microchip database. <br/>' + 
+                        'Find out more at <a target="_blank" href="https://nano.fitracking.com/">nano.fitracking.com</a>', 
+                        fields: [
+                            { id: "enabledfi", label: _("Enabled"), type: "check", classes: 'enablecheck' }, 
+                            { id: "finanotoken", post_field: "FiNanoToken", label: "Token", type: "text", doublesize: true }
+                        ]}, 
                     { id: "tab-anibase", title: "Identibase UK Microchips", classes: 'localegb', 
                         info: 'These settings are for uploading new owner information to the Identibase/Anibase UK microchip database. <br/>' + 
                         'Find out more at <a target="_blank" href="http://www.animalcare.co.uk">www.animalcare.co.uk</a>', 

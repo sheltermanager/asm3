@@ -11,6 +11,7 @@ import asm3.publishers.akcreunite
 import asm3.publishers.anibaseuk
 import asm3.publishers.avid
 import asm3.publishers.buddyid
+import asm3.publishers.finano
 import asm3.publishers.findpet
 import asm3.publishers.foundanimals
 import asm3.publishers.homeagain
@@ -117,6 +118,12 @@ PUBLISHER_LIST["av"] = {
 PUBLISHER_LIST["bd"] = {
     "label":    "Register microchips with BuddyID",
     "class":    asm3.publishers.buddyid.BuddyIDPublisher,
+    "locales":  "en",
+    "sub24hour": False
+}
+PUBLISHER_LIST["fi"] = {
+    "label":    "Register microchips with Fi Nano",
+    "class":    asm3.publishers.finano.FiNanoPublisher,
     "locales":  "en",
     "sub24hour": False
 }
