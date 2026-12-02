@@ -265,7 +265,7 @@ $(function() {
                                 classes: 'pbool preset' }
                         ]}, 
                     { id: "tab-adoptnearby", title: "AdoptNearby", classes: "localeus", 
-                        info: 'Signup at <a target="_blank" href="https://www.adoptnearby.org">www.adoptnearby.org</a>.', 
+                        info: 'Signup at <a target="_blank" href="https://www.adoptnearby.org/sheltermanager/">www.adoptnearby.org/sheltermanager/</a>', 
                         fields: [
                             { id: "enabledan", label: _("Enabled"), type: "check", classes: 'enablecheck' }, 
                             { id: "ankey", post_field: "AdoptNearbyKey", label: 'Key', type: "text" }
