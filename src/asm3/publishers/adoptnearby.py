@@ -8,6 +8,7 @@ from .base import AbstractPublisher
 from asm3.sitedefs import ADOPTNEARBY_URL, SERVICE_URL
 from asm3.typehints import Database, Dict, List, PublishCriteria, ResultRow
 
+
 class AdoptNearbyPublisher(AbstractPublisher):
     """
     Handles publishing to www.adoptnearby.org.
@@ -18,6 +19,14 @@ class AdoptNearbyPublisher(AbstractPublisher):
         publishCriteria.uploadDirectly = True
         AbstractPublisher.__init__(self, dbo, publishCriteria)
         self.initLog("adoptnearby", "AdoptNearby Publisher")
+
+    def anHairLength(self, coattype: str) -> str:
+        """
+        Returns a valid hair length entry for adoptnearby.
+        """
+        if coattype in ("Hairless", "Short", "Medium", "Long"):
+            return coattype
+        return ""
 
     def run(self) -> None:
         
@@ -85,7 +94,7 @@ class AdoptNearbyPublisher(AbstractPublisher):
 
     def processAnimal(self, an: ResultRow) -> Dict:
         """ Processes an animal record and returns a data dictionary to upload as JSON """
-        return {
+        o = {
             "id": an.SHELTERCODE,
             "name": an.ANIMALNAME,
             "species": an.SPECIESNAME,
@@ -96,7 +105,25 @@ class AdoptNearbyPublisher(AbstractPublisher):
             "size": an.SIZENAME,
             "description": an.ANIMALCOMMENTS,
             "url": f"{SERVICE_URL}?account={self.dbo.name()}&method=animal_view&animalid={an.ID}",
+            "specialNeeds": an.HASSPECIALNEEDS == 1,
+            "altered": an.NEUTERED == 1,
+            "shotsCurrent": asm3.medical.get_vaccinated(self.dbo, an.ID),
+            "declawed": an.DECLAWED == 1,
+            "adoptionFee": an.FEE / 100,
+            "ageText": an.ANIMALAGE
 
         }
+        if an.ISGOODWITHCHILDREN < 2:
+            o["goodWithKids"] = an.ISGOODWITHCHILDREN == 0
+        if an.ISGOODWITHDOGS < 2:
+            o["goodWithDogs"] = an.ISGOODWITHDOGS == 0
+        if an.ISGOODWITHCATS < 2:
+            o["goodWithCats"] = an.ISGOODWITHCATS == 0
+        if an.ISHOUSETRAINED < 2:
+            o["housetrained"] = an.ISHOUSETRAINED == 0
+        coattype = self.anHairLength(an.COATTYPENAME)
+        if coattype: o["coat"] = coattype
+
+        return o
 
 
