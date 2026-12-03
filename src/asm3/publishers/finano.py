@@ -113,18 +113,30 @@ class FiNanoPublisher(AbstractPublisher):
 
     def processAnimal(self, an: ResultRow) -> Dict:
         """ Generate a dictionary of data to post from an animal record """
+        
+        speciesname = "OTHER"
+        if an.SPECIESNAME.lower() in ("cat", "dog"): speciesname = an.SPECIESNAME.upper()
+        
+        gender = an.SEXNAME.upper()
+
+        phonenumber = an.CURRENTOWNERMOBILETELEPHONE
+        if phonenumber == "":
+            phonenumber = an.CURRENTOWNERHOMETELEPHONE
+        if phonenumber == "":
+            phonenumber = an.CURRENTOWNERWORKTELEPHONE
+
 
         # Build the animal POST data
         fields = {
             "pet_name": an.ANIMALNAME,
-            # "owner_first_name": an.OWNER, | string | Max 64 chars |
-            # "owner_last_name": ,| string | Max 64 chars |
-            # "species": ,| enum | `DOG`, `CAT`, or `OTHER` (case-insensitive) |
-            # "gender": ,| enum | `MALE` or `FEMALE` (case-insensitive) |
-            # "year_of_birth": ,| integer | `1990`–current year |
-            # "owner_email": ,| string | Valid email address |
-            # "owner_phone": ,| string | Valid phone number — a US number may be sent as 10 digits, otherwise use E.164 form (e.g. `+15035550106`) |
-            # "microchip_id": ,| string | Microchip serial number; normalized to uppercase |
+            "owner_first_name": an.CURRENTOWNERFORENAMES,
+            "owner_last_name": an.CURRENTOWNERSURNAME,
+            "species": speciesname,#| enum | `DOG`, `CAT`, or `OTHER` (case-insensitive) |
+            "gender": gender,#| enum | `MALE` or `FEMALE` (case-insensitive) |
+            "year_of_birth": an.DATEOFBIRTH.year,#| integer | `1990`–current year |
+            "owner_email": an.CURRENTOWNEREMAILADDRESS,#| string | Valid email address |
+            "owner_phone": phonenumber,#| string | Valid phone number — a US number may be sent as 10 digits, otherwise use E.164 form (e.g. `+15035550106`) |
+            "microchip_id": an.IDENTICHIPNUMBER.upper()#| string | Microchip serial number; normalized to uppercase |
         }
 
         return fields
@@ -143,6 +155,11 @@ class FiNanoPublisher(AbstractPublisher):
         # Make sure the length is actually suitable
         if not len(an.IDENTICHIPNUMBER) in (9, 10, 15):
             self.logError("Microchip length is not 9, 10 or 15, cannot process")
+            return False
+
+        # Make sure the animal's gender is known
+        if an.SEXNAME.upper() not in ("MALE", "FEMALE"):
+            self.logError("Gender unknown, cannot process")
             return False
     
         return True
