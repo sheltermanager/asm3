@@ -14,6 +14,10 @@ if (common.current_url().indexOf("/login") != -1 ||
     return;
 }
 
+if ( common.current_url().indexOf("/pos") != -1 ) {
+    $('<link rel="stylesheet" type="text/css" href="static/css/asm-pos.css?b=' + asm.build + '"  />').appendTo("head");
+}
+
 /** Functions related to rendering and binding to events for the page
  *  header for all screens (menu, search, etc).
  */
