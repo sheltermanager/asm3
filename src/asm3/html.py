@@ -183,7 +183,6 @@ def bare_header(title: str, theme: str = "asm", locale: str = LOCALE, config_db:
                 css_tag(BOOTSTRAP_GRID_CSS) +
                 asm_css_tag("asm-icon.css") +
                 asm_css_tag("asm.css") + 
-                # asm_css_tag("asm-pos.css") + 
                 script_tag(JQUERY_JS) +
                 script_tag(JQUERY_UI_JS) +
                 script_tag(MOMENT_JS) + 

@@ -14,6 +14,7 @@ if (common.current_url().indexOf("/login") != -1 ||
     return;
 }
 
+// If the is POS page, load POS specific CSS
 if ( common.current_url().indexOf("/pos") != -1 ) {
     $('<link rel="stylesheet" type="text/css" href="static/css/asm-pos.css?b=' + asm.build + '"  />').appendTo("head");
 }
