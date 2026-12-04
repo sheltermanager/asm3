@@ -1,7 +1,6 @@
-html {
+/* html {
     max-height: 100dvh;
-    background-color: green;
-}
+} */
 #posbarcodeinputoverlay {
     position: fixed;
     background-color: #000000aa;
@@ -277,7 +276,7 @@ html {
     /* height: 50vh;
     min-height: 50vh; */
     overflow: auto;
-    background-color: yellow;
+    /* background-color: yellow; */
 }
 
 #producttypes, #taxrates {
@@ -523,7 +522,7 @@ html {
         padding-bottom: 10px;
     }
     .fullheight {
-        height: auto;
+        /* height: auto; */
         min-height: 0;
     }
 }

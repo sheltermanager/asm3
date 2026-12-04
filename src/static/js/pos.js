@@ -351,7 +351,7 @@ $(function() {
             if (pos.mode == "idle") { // Waiting to begin a transaction
                 $("#poscontainer").addClass("fullheight");
                 $("#postopleftpanel").removeClass("fullheight");
-                $("#postopleftpanel").css("height", "auto");
+                // $("#postopleftpanel").css("height", "auto");
                 $("#producttypes").hide();
                 $("#taxrates").hide();
                 $("#infopanel").hide();
@@ -381,6 +381,7 @@ $(function() {
                 $("#postopleftpanel").css("overflow", "auto");
                 // $(".activeproducttype").get(0).scrollIntoView();
                 $("#postopleftpanel").css("max-height", "50vh");
+                $("#postopleftpanel").css("height", "50vh");
                 $("#infopanel").show();
                 // $("#infopanel").get(0).scrollIntoView();
                 if ($(window).width() <= 800) {
@@ -424,6 +425,7 @@ $(function() {
                 $("#multiplykey").text("X");
                 $(".activeproducttype").removeClass("activeproducttype");
                 $("#producttypes").show();
+                $("#postopleftpanel").css("height", "");
                 $("#postopleftpanel").css("max-height", "");
                 $("#postopleftpanel").addClass("fullheight");
                 $("#infopanel").html("");
@@ -580,6 +582,7 @@ $(function() {
                 pos.activeproduct = {};
                 $(".activeproducttype").removeClass("activeproducttype");
                 $("#infopanel").html("");
+                $("#infopanel").hide();
                 $("#producttypes").show();
                 if ($(window).width() <= 800) {
                     console.log("Hiding");
@@ -851,7 +854,7 @@ $(function() {
                     pos.multiplier = parseInt($("#numpadscreen").text());
                     pos.mode = "multiply";
                     pos.update_mode();
-                    $("#producttypes, #infopanel").show();
+                    $("#producttypes").show();
                     $("#taxrates").hide();
                 }
             });
