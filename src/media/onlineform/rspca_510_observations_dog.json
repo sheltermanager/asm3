@@ -65,7 +65,7 @@
         "mandatory": false, "index": 290, "lookups": "", "tooltip": ""},
     { "name": "toysoff", "label": "Can you take toys off the dog?", "type": "YESNO", 
         "mandatory": false, "index": 300, "lookups": "", "tooltip": ""},
-    { "name": "reaction", "label": "", "type": "RAWMARKUP", 
+    { "name": "reactionanimals", "label": "", "type": "RAWMARKUP", 
         "mandatory": false, "index": 310, "lookups": "", "tooltip": "<h2>Reaction to other animals</h2>" },
     { "name": "reactionmale", "label": "Male", "type": "TEXT", 
         "mandatory": false, "index": 320, "lookups": "", "tooltip": ""},
