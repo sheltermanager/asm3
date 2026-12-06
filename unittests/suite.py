@@ -68,7 +68,7 @@ def execute(fullsuite, emailerrors = False):
     s = unittest.TestSuite(fullsuite)
     runner = unittest.TextTestRunner(failfast=True)
     result = runner.run(s)
-    if not result.wasSuccessful():
+    if not result.wasSuccessful() and emailerrors:
         body = []
         body.append("FAILURES:")
         for test, trace in result.failures:
