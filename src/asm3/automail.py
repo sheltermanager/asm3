@@ -111,7 +111,7 @@ def _vaccination_reminder_query(dbo: Database, cutoff: datetime) -> Results:
         "INNER JOIN owner o ON o.ID = a.OwnerID " \
         "INNER JOIN animalvaccination v ON v.AnimalID = a.ID " \
         "WHERE v.DateRequired=? AND a.NonShelterAnimal = 1 " \
-        "AND a.DeceasedDate Is Null) " \
+        "AND a.DeceasedDate Is Null) dummy " \
         "ORDER BY ID", [ cutoff, cutoff ])
 
 def vaccination_reminder(dbo: Database, user = "system") -> None:
