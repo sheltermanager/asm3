@@ -3,6 +3,7 @@ import asm3.dbfs
 import asm3.i18n
 import asm3.log
 import asm3.lookups
+import asm3.media
 
 from .base import AbstractPublisher
 from asm3.sitedefs import PETSZEL_URL
@@ -43,31 +44,6 @@ class PetszelPublisher(AbstractPublisher):
             [animalid,]
         )
         return m
-
-    def getAnimalMedia(self, animalid: int) -> Results:
-            """
-            Returns web preferred image for animal with provided animalid
-            """
-            m = self.dbo.query(
-                "SELECT " \
-                "m.ID, " \
-                "m.MediaName, " \
-                "m.MediaNotes, " \
-                "m.MediaMimeType, " \
-                "m.DBFSID, " \
-                "m.CreatedDate, " \
-                "m.LastChangedDate " \
-                "FROM media m " \
-                "WHERE " \
-                "m.LinkTypeID = ? " \
-                "AND m.LinkID = ? " \
-                "AND m.WebsitePhoto = 1 " \
-                # "AND m.ExcludeFromPublish = 0 " \
-                "AND m.MediaType = ? " \
-                "AND m.MediaMimeType = 'image/jpeg'",
-                [asm3.media.ANIMAL, animalid, asm3.media.MEDIATYPE_FILE]
-            )
-            return m
 
     def getAnimalVaccinations(self, animalid: int) -> Results:
         """
@@ -529,64 +505,63 @@ class PetszelPublisher(AbstractPublisher):
                 )
             p["conditions"] = conditions
 
-        animalmedia = self.getAnimalMedia(an.ID)
+        photos = []
+        animalmedia = asm3.media.get_web_preferred(self.dbo, asm3.media.ANIMAL, an.ID)
         if len(animalmedia):
-            photos = []
-            for m in animalmedia:
-                mediabytes = asm3.dbfs.get_string_id(self.dbo, m.DBFSID)
-                imagewidth, imageheight = asm3.media.image_dimensions(mediabytes)
-                photos.append(
-                    {
-                        "photoId": str(m.ID),
-                        "contentBase64": asm3.utils.base64encode(mediabytes),
-                        "photoName": m.MEDIANAME,
-                        "photoType": "image/jpeg",
-                        "isPublic": True,
-                        "description": m.MEDIANOTES,
-                        "height": imageheight,
-                        "width": imagewidth,
+            mediabytes = asm3.media.get_image_file_data(self.dbo, "animal", an.ID)[1]   
+            imagewidth, imageheight = asm3.media.image_dimensions(mediabytes)
+            photos.append(
+                {
+                    "photoId": str(animalmedia.ID),
+                    "contentBase64": asm3.utils.base64encode(mediabytes),
+                    "photoName": animalmedia.MEDIANAME,
+                    "photoType": "image/jpeg",
+                    "isPublic": True,
+                    "description": animalmedia.MEDIANOTES,
+                    "height": imageheight,
+                    "width": imagewidth,
+                    "sourceReference": {
+                        "sourceSystem": "ASM",
+                        "sourceId": str(animalmedia.ID),
+                        "sourceDisplayId": animalmedia.MEDIANAME,
+                        "dateCreated": asm3.i18n.python2iso(animalmedia.CREATEDDATE, self.dbo.timezone),
+                        "dateUpdated": asm3.i18n.python2iso(animalmedia.LASTCHANGEDDATE, self.dbo.timezone)
+                    }
+                }
+            )
+        p["photos"] = photos
+
+        animalvaccinations = self.getAnimalVaccinations(an.ID)
+        if len(animalvaccinations):
+            vaccinations = []
+            for v in animalvaccinations:
+                vaccineduration = 0
+                if v.DATEOFVACCINATION and v.DATEEXPIRES:
+                    vaccineduration = (v.DATEEXPIRES - v.DATEOFVACCINATION).days
+                vaccination = {
+                        "vaccineName": v.VACCINATIONTYPE,
+                        "status": "Administered",
+                        "vaccinationDate": asm3.i18n.python2iso(v.DATEOFVACCINATION, self.dbo.timezone),
+                        "reVaccinationDate": asm3.i18n.python2iso(v.DATEEXPIRES, self.dbo.timezone),
+                        "expirationDate": asm3.i18n.python2iso(v.BATCHEXPIRYDATE, self.dbo.timezone),
+                        "manufacturerName": v.MANUFACTURER,
+                        "lotNumber": v.BATCHNUMBER,
+                        "lotExpiration": asm3.i18n.python2iso(v.BATCHEXPIRYDATE, self.dbo.timezone),
+                        "description": v.COMMENTS,
                         "sourceReference": {
                             "sourceSystem": "ASM",
-                            "sourceId": str(m.ID),
-                            "sourceDisplayId": m.MEDIANAME,
-                            "dateCreated": asm3.i18n.python2iso(m.CREATEDDATE, self.dbo.timezone),
-                            "dateUpdated": asm3.i18n.python2iso(m.LASTCHANGEDDATE, self.dbo.timezone)
+                            "sourceId": str(v.ID),
+                            "sourceDisplayId": v.VACCINATIONTYPE,
+                            "dateCreated": asm3.i18n.python2iso(v.CREATEDDATE, self.dbo.timezone),
+                            "dateUpdated": asm3.i18n.python2iso(v.LASTCHANGEDDATE, self.dbo.timezone)
                         }
-                    }
-                )
-            p["photos"] = photos
-
-            animalvaccinations = self.getAnimalVaccinations(an.ID)
-            if len(animalvaccinations):
-                vaccinations = []
-                for v in animalvaccinations:
-                    vaccineduration = 0
-                    if v.DATEOFVACCINATION and v.DATEEXPIRES:
-                        vaccineduration = (v.DATEEXPIRES - v.DATEOFVACCINATION).days
-                    vaccination = {
-                            "vaccineName": v.VACCINATIONTYPE,
-                            "status": "Administered",
-                            "vaccinationDate": asm3.i18n.python2iso(v.DATEOFVACCINATION, self.dbo.timezone),
-                            "reVaccinationDate": asm3.i18n.python2iso(v.DATEEXPIRES, self.dbo.timezone),
-                            "expirationDate": asm3.i18n.python2iso(v.BATCHEXPIRYDATE, self.dbo.timezone),
-                            "manufacturerName": v.MANUFACTURER,
-                            "lotNumber": v.BATCHNUMBER,
-                            "lotExpiration": asm3.i18n.python2iso(v.BATCHEXPIRYDATE, self.dbo.timezone),
-                            "description": v.COMMENTS,
-                            "sourceReference": {
-                                "sourceSystem": "ASM",
-                                "sourceId": str(v.ID),
-                                "sourceDisplayId": v.VACCINATIONTYPE,
-                                "dateCreated": asm3.i18n.python2iso(v.CREATEDDATE, self.dbo.timezone),
-                                "dateUpdated": asm3.i18n.python2iso(v.LASTCHANGEDDATE, self.dbo.timezone)
-                            }
-                    }
-                    if vaccineduration:
-                        vaccination["duration"] = vaccineduration
-                    if v.VETNAME:
-                        vaccination["providerName"] = v.VETNAME
-                    vaccinations.append(vaccination)
-                p["vaccines"] = vaccinations
+                }
+                if vaccineduration:
+                    vaccination["duration"] = vaccineduration
+                if v.VETNAME:
+                    vaccination["providerName"] = v.VETNAME
+                vaccinations.append(vaccination)
+            p["vaccines"] = vaccinations
         
         return p
 
