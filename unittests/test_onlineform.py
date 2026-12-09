@@ -69,6 +69,14 @@ class TestOnlineForm(unittest.TestCase):
     def test_get_onlineform_json(self):
         self.assertNotEqual("", asm3.onlineform.get_onlineform_json(base.get_dbo(), self.nformid))
 
+    def test_import_onlineform_json(self):
+        base.get_dbo().execute("UPDATE onlineformfield SET Mandatory=1 WHERE ID=?", [self.nfieldid])
+        j = asm3.onlineform.get_onlineform_json(base.get_dbo(), self.nformid)
+        fid = asm3.onlineform.import_onlineform_json(base.get_dbo(), j)
+        mandatory = base.get_dbo().query_int("SELECT Mandatory FROM onlineformfield WHERE OnlineFormID=?", [fid])
+        asm3.onlineform.delete_onlineform(base.get_dbo(), "test", fid)
+        self.assertEqual(1, mandatory)
+
     def test_get_onlineform_name(self):
         self.assertNotEqual("", asm3.onlineform.get_onlineform_name(base.get_dbo(), self.nformid))
 
