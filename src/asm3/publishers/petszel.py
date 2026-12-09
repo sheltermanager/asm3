@@ -507,7 +507,7 @@ class PetszelPublisher(AbstractPublisher):
 
         photos = []
         animalmedia = asm3.media.get_web_preferred(self.dbo, asm3.media.ANIMAL, an.ID)
-        if len(animalmedia):
+        if animalmedia:
             mediabytes = asm3.media.get_image_file_data(self.dbo, "animal", an.ID)[1]   
             imagewidth, imageheight = asm3.media.image_dimensions(mediabytes)
             photos.append(
