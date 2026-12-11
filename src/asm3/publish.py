@@ -6,6 +6,7 @@
 import asm3.al
 import asm3.configuration
 
+import asm3.publishers.adoptnearby
 import asm3.publishers.adoptapet
 import asm3.publishers.akcreunite
 import asm3.publishers.anibaseuk
@@ -41,6 +42,12 @@ PUBLISHER_LIST["html"] = {
     "class":    asm3.publishers.html.HTMLPublisher,
     "locales":  "",
     "sub24hour": False
+}
+PUBLISHER_LIST["an"] = {
+    "label":    "Publish to AdoptNearby",
+    "class":    asm3.publishers.adoptnearby.AdoptNearbyPublisher,
+    "locales":  "en",
+    "sub24hour": True
 }
 PUBLISHER_LIST["ap"] = {
     "label":    "Publish to AdoptAPet.com",
