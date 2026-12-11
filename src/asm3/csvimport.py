@@ -744,6 +744,8 @@ def csvimport(dbo: Database, csvdata: bytes, encoding: str = "utf-8-sig", user: 
                         # a new animal. If no actual location was given in the file, we remove that default location
                         # value now to prevent merge_animal_details overwriting the existing value on the record. #1516
                         if gks(row, "ANIMALLOCATION") == "": a["internallocation"] = "0"
+                        # If no reason for death is supplied, changed to 0 to prevent overwriting
+                        if gks(row, "ANIMALDECEASEDREASON") == "": a["deathcategory"] = "0"
                         # The code above will set goodwith fields to unknown if not present in the file,
                         # assuming a new animal. If they aren't present, we need to blank them so that 
                         # merge doesn't overwrite the existing values and set them all to unknown
@@ -754,6 +756,7 @@ def csvimport(dbo: Database, csvdata: bytes, encoding: str = "utf-8-sig", user: 
                         if gks(row, "ANIMALGOODWITHKIDS") == "": a["goodwithkids"] = ""
                         if gks(row, "ANIMALGOODWITHELDERLY") == "": a["goodwithelderly"] = ""
                         if gks(row, "ANIMALGOODONLEAD") == "": a["goodonlead"] = ""
+                        if gks(row, "ANIMALGOODTRAVELLER") == "": a["goodtraveller"] = ""
                         # Overwrite newly supplied fields if they are present and have a value
                         asm3.animal.merge_animal_details(dbo, user, dup.ID, a, force=True)
                         # Update flags if present
