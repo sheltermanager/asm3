@@ -905,7 +905,11 @@ $(function() {
                         { id: "CardcomDocumentType", post_field: "CardcomDocumentType", label: _("Cardcom User Type"), type: "text", rowclasses: "cardcom-options israel" }, 
                         { id: "CardcomSuccessURL", post_field: "CardcomSuccessURL", label: _("Cardcom Success URL"), type: "text", rowclasses: "cardcom-options israel" }, 
                         { id: "CardcomErrorURL", post_field: "CardcomErrorURL", label: _("Cardcom Error URL"), type: "text", rowclasses: "cardcom-options israel" }, 
-                        { id: "cardcomusetoken", post_field: "CardcomUseToken", label: _("Allow use of tokens"), type: "check", rowclasses: "cardcom-options israel" }
+                        { id: "cardcomusetoken", post_field: "CardcomUseToken", label: _("Allow use of tokens"), type: "check", rowclasses: "cardcom-options israel" },
+                        { id: "CardcomUSBDevices", post_field: "CardcomUSBDevices", label: _("Cardcom USB terminal devices"), type: "text", rowclasses: "cardcom-options israel",
+                            callout: _("Comma separated list of USB vendor:product IDs (hex) of payment terminals to detect, eg: 2fb8:236e") },
+                        { id: "CardcomDeviceTerminals", post_field: "CardcomDeviceTerminals", label: _("Cardcom device terminals"), type: "textarea", rowclasses: "cardcom-options israel",
+                            callout: _("One per line: device serial number, terminal number, virtual terminal mode (true/false), eg: 2290657990,1234567,false") }
                     ]}, 
                     { id: "tab-quicklinks", title: _("Quick Links"), info: _("Quicklinks are shown on the home page and allow quick access to areas of the system."), fields: [
                         { id: "disablequicklinkshome", post_field: "QuicklinksHomeScreen", label: _("Show quick links on the home page"), type: "check", fullrow: true }, 

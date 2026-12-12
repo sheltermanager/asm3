@@ -6,7 +6,7 @@ from asm3.al import debug as asm_debug
 from .base import PaymentProcessor, ProcessorError, PayRefError, AlreadyReceivedError
 
 from asm3.sitedefs import BASE_URL
-from asm3.typehints import Database, Dict, Generator, Results
+from asm3.typehints import Database, Dict, Generator, Results, Tuple
 
 class Cardcom(PaymentProcessor):
     """Cardcom provider http://kb.cardcom.co.il/article/AA-00402/0/"""
@@ -172,8 +172,25 @@ class Cardcom(PaymentProcessor):
                 <body>%s</body>
                 </html>""" % err
 
-    def checkoutUrl(self, payref: str, return_url: str = "", item_description: str = "") -> str:
-        asm_debug("%s %s %s" % (payref, return_url, item_description), "cardcom.checkoutUrl", self.dbo)
+    def getTerminal(self, device_serial: str = "") -> Tuple[str, str]:
+        """
+        Returns (TerminalNumber, IsVirtualTerminalMode) for the payment terminal with USB serial
+        number device_serial, as mapped in the CardcomDeviceTerminals option (one per line:
+        serial,terminalnumber,virtualmode). Falls back to the default terminal in virtual
+        terminal mode if there's no device or it isn't mapped.
+        """
+        if device_serial:
+            for line in asm3.configuration.cardcom_deviceterminals(self.dbo).splitlines():
+                parts = [ x.strip() for x in line.split(",") ]
+                if len(parts) >= 2 and parts[0] == device_serial and parts[1] != "":
+                    virtualmode = "true" if len(parts) > 2 and parts[2].lower() in ("true", "yes", "1") else "false"
+                    asm_debug("device %s -> terminal %s, virtual mode %s" % (device_serial, parts[1], virtualmode), "cardcom.getTerminal", self.dbo)
+                    return (parts[1], virtualmode)
+            asm_debug("device %s is not mapped to a terminal, using default" % device_serial, "cardcom.getTerminal", self.dbo)
+        return (asm3.configuration.cardcom_terminalnumber(self.dbo), "true")
+
+    def checkoutUrl(self, payref: str, return_url: str = "", item_description: str = "", device_serial: str = "") -> str:
+        asm_debug("%s %s %s %s" % (payref, return_url, item_description, device_serial), "cardcom.checkoutUrl", self.dbo)
         payments = self.getPayments(payref)
         total_charge_sum = sum(
             round(r.DONATION, 2) for r in payments
@@ -191,8 +208,9 @@ class Cardcom(PaymentProcessor):
 
         if receiptinfo["action"] == "cc_charge":
             url = "https://secure.cardcom.solutions/Interface/LowProfile.aspx"
+            terminalnumber, virtualmode = self.getTerminal(device_serial)
             params = {
-                "TerminalNumber": asm3.configuration.cardcom_terminalnumber(self.dbo),
+                "TerminalNumber": terminalnumber,
                 "UserName": asm3.configuration.cardcom_username(self.dbo),
                 "SumToBill": str(total_charge_sum / 100.0),
                 "CoinID": "1", # TODO: not critical - use ASM currency
@@ -200,7 +218,7 @@ class Cardcom(PaymentProcessor):
                 "SuccessRedirectUrl": asm3.configuration.cardcom_successurl(self.dbo), # "https://secure.cardcom.solutions/DealWasSuccessful.aspx",
                 "ErrorRedirectUrl": asm3.configuration.cardcom_errorurl(self.dbo), # "https://secure.cardcom.solutions/DealWasUnSuccessful.aspx?customVar=1234",
                 "APILevel": "10",
-                "IsVirtualTerminalMode": "true",
+                "IsVirtualTerminalMode": virtualmode,
                 "codepage": "65001", # unicode
                 "ReturnValue": client_reference_id,
                 "IndicatorUrl": "%s/pp_cardcom" % BASE_URL, 
@@ -278,7 +296,7 @@ class Cardcom(PaymentProcessor):
             return asm3.configuration.cardcom_successurl(self.dbo)
         else:
             asm_debug(f"receiptinfo: {receiptinfo}")
-            raise Exception(f"Cardcom error: {cardcom_reply['Description']}")
+            raise Exception(_("This payment method can't be processed by Cardcom. Check the payment method and the Cardcom payment method mapping."))
 
     def receive(self, rawdata: str) -> None:
         asm_debug(rawdata, "cardcom.receive", self.dbo)

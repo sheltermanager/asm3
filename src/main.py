@@ -4021,7 +4021,10 @@ class donation(JSONEndpoint):
             return (asm3.utils.json({"error": "Expired payref"}))
         return_url = post["return"] or asm3.configuration.payment_return_url(dbo)
         try:
-            url = processor.checkoutUrl(post["payref"], return_url, title)
+            if post["processor"] == "cardcom":
+                url = processor.checkoutUrl(post["payref"], return_url, title, device_serial=post["deviceserial"])
+            else:
+                url = processor.checkoutUrl(post["payref"], return_url, title)
             return (asm3.utils.json({"url": url}))
         except Exception as e:
             return (asm3.utils.json({"error": str(e)}))
