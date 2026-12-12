@@ -171,6 +171,8 @@ DEFAULTS = {
     "CardcomPaymentMethodMapping": '{"1":{"action":"receipt","method":"cash"},"2":{"action":"receipt","method":"cheque"},"3":{"action":"cc_charge"},"4":{"action":"cc_charge"},"5":{"action":"receipt","method":"custom","tx_id":32},"7":{"action":"receipt","method":"custom","tx_id":30},"default":{"action":"error"}}',
     "CardcomPaymentTypeMapping": '{"1":{"InvoiceType":405},"3":{"InvoiceType":405},"4":{"InvoiceType":405},"5":{"InvoiceType":405},"default":{"InvoiceType":3}}',
     "CardcomHandleNonCCPayments": "No",
+    "CardcomUSBDevices": "2fb8:236e",
+    "CardcomDeviceTerminals": "",
     "CloneAnimalIncludeLogs": "Yes",
     "CostSourceAccount": "9",
     "CreateBoardingCostOnAdoption": "Yes",
@@ -940,6 +942,9 @@ def cardcom_paymenttypemapping(dbo: Database) -> str:
 
 def cardcom_handlenonccpayments(dbo: Database) -> bool:
     return cboolean(dbo, "CardcomHandleNonCCPayments", DEFAULTS["CardcomHandleNonCCPayments"] == "Yes")
+
+def cardcom_deviceterminals(dbo: Database) -> str:
+    return cstring(dbo, "CardcomDeviceTerminals")
 
 def clone_animal_include_logs(dbo: Database) -> bool:
     return cboolean(dbo, "CloneAnimalIncludeLogs", DEFAULTS["CloneAnimalIncludeLogs"] == "Yes")
