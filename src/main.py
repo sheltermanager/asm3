@@ -3613,18 +3613,13 @@ class document_gen(ASMEndpoint):
             asm3.media.create_document_media(dbo, o.user, asm3.media.ANIMALCONTROL, recid, tempname, post["document"], mediaflags=mediaflags)
             self.redirect("incident_media?id=%d" % recid)
         elif linktype == "BOARDING":
-            m = asm3.movement.get_movement(dbo, recid)
-            if m is None:
-                raise asm3.utils.ASMValidationError("%d is not a valid movement id" % recid)
-            animalid = m["ANIMALID"]
-            ownerid = m["OWNERID"]
+            b = asm3.financial.get_boarding_id(dbo, recid)
+            if b is None:
+                raise asm3.utils.ASMValidationError("%d is not a valid boarding id" % recid)
+            animalid = b["ANIMALID"]
+            ownerid = b["OWNERID"]
             tempname = "%s - %s::%s" % (tempname, asm3.animal.get_animal_namecode(dbo, animalid), asm3.person.get_person_name(dbo, ownerid))
-            if animalid and ownerid: 
-                asm3.media.create_document_animalperson(dbo, o.user, animalid, ownerid, tempname, post["document"], mediaflags=mediaflags)
-            elif ownerid: 
-                asm3.media.create_document_media(dbo, o.user, asm3.media.PERSON, ownerid, tempname, post["document"], mediaflags=mediaflags)
-            elif animalid: 
-                asm3.media.create_document_media(dbo, o.user, asm3.media.ANIMAL, animalid, tempname, post["document"], mediaflags=mediaflags)
+            asm3.media.create_document_animalperson(dbo, o.user, animalid, ownerid, tempname, post["document"], mediaflags=mediaflags)
             self.redirect("animal_media?id=%d" % animalid)
         elif linktype == "CLINIC":
             c = asm3.clinic.get_appointment(dbo, recid)
