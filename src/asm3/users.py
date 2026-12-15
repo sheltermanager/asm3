@@ -941,6 +941,39 @@ def update_session(dbo: Database, session: Session, username: str) -> None:
         session.visibleanimalids = ",".join(va)
     session.config_ts = asm3.i18n.format_date(asm3.i18n.now(), "%Y%m%d%H%M%S")
 
+def start_session(dbo: Database, session: Session, user: ResultRow, remoteip: str, useragent: str, path: str, 
+                  nologconnection: bool = False, force2fa: bool = False) -> bool:
+    """
+    Sets up the session for a user who has been authenticated and records the login.
+    user: A row from the user table
+    nologconnection: True to not record the login in the audit trail
+    force2fa: True if the user should be made to enable 2FA before they can do anything else
+    Returns False if the session could not be set up.
+    """
+    try:
+        dbo.locked = asm3.configuration.smdb_locked(dbo)
+        dbo.timezone = asm3.configuration.timezone(dbo)
+        dbo.timezone_dst = asm3.configuration.timezone_dst(dbo)
+        dbo.installpath = path
+        dbo.locale = asm3.configuration.locale(dbo)
+        session.nologconnection = nologconnection
+        session.force2fa = force2fa
+        update_session(dbo, session, user.USERNAME)
+    except:
+        asm3.al.error("failed setting up session: %s" % str(sys.exc_info()[0]), "users.start_session", dbo, sys.exc_info())
+        return False
+
+    try:
+        # Mark the user logged in
+        if not nologconnection: 
+            asm3.audit.login(dbo, user.USERNAME, remoteip, useragent)
+        asm3.al.info("%s logged in" % user.USERNAME, "users.login", dbo)
+        update_user_activity(dbo, user.USERNAME)
+    except:
+        asm3.al.error("failed updating user activity: %s" % str(sys.exc_info()[0]), "users.start_session", dbo, sys.exc_info())
+
+    return True
+
 def web_login(post: PostedData, session: Session, remoteip: str, useragent: str, path: str, use2fa: bool = True) -> str:
     """
     Performs a login and sets up the user's session.
@@ -1004,29 +1037,11 @@ def web_login(post: PostedData, session: Session, remoteip: str, useragent: str,
 
     asm3.al.info("%s successfully authenticated from %s [%s]" % (username, remoteip, useragent), "users.web_login", dbo)
 
-    try:
-        dbo.locked = asm3.configuration.smdb_locked(dbo)
-        dbo.timezone = asm3.configuration.timezone(dbo)
-        dbo.timezone_dst = asm3.configuration.timezone_dst(dbo)
-        dbo.installpath = path
-        dbo.locale = asm3.configuration.locale(dbo)
-        session.nologconnection = nologconnection
-        session.force2fa = False
-        if use2fa:
-            session.force2fa = not asm3.smcom.is_master_user(user.USERNAME, dbo.name()) and asm3.configuration.force_2fa(dbo) and onetimepass == ""
-        update_session(dbo, session, user.USERNAME)
-    except:
-        asm3.al.error("failed setting up session: %s" % str(sys.exc_info()[0]), "users.web_login", dbo, sys.exc_info())
+    force2fa = False
+    if use2fa:
+        force2fa = not asm3.smcom.is_master_user(user.USERNAME, dbo.name()) and asm3.configuration.force_2fa(dbo) and onetimepass == ""
+    if not start_session(dbo, session, user, remoteip, useragent, path, nologconnection, force2fa):
         return "FAIL"
-
-    try:
-        # Mark the user logged in
-        if not nologconnection: 
-            asm3.audit.login(dbo, username, remoteip, useragent)
-        asm3.al.info("%s logged in" % user.USERNAME, "users.login", dbo)
-        update_user_activity(dbo, user.USERNAME)
-    except:
-        asm3.al.error("failed updating user activity: %s" % str(sys.exc_info()[0]), "users.web_login", dbo, sys.exc_info())
 
     try:
         # Did the user request "remember me"? If so, generate a token
