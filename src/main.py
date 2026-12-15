@@ -4895,6 +4895,7 @@ class lookups(JSONEndpoint):
             "hasrescheduledays": "sched" in modifiers,
             "hasaccountid": "acc" in modifiers,
             "hasdefaultcost": "cost" in modifiers,
+            "hasexpirationdays": "expiry" in modifiers,
             "hasunits": "units" in modifiers,
             "hassite": "site" in modifiers,
             "hasvat": "vat" in modifiers,
