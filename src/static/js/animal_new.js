@@ -141,8 +141,6 @@ $(function() {
          */
         enable_widgets: function() {
 
-            animal_new.update_units();
-                
             // Crossbreed flag being unset disables second breed field
             if ($("#crossbreed").is(":checked")) {
                 $("#breed2").fadeIn();
