@@ -993,7 +993,14 @@ $(function() {
                         { id: "forcestrongpasswords", post_field: "ForceStrongPasswords", label: _("Force users to set strong passwords (8+ characters of mixed case and numbers)"), type: "check" }, 
                         { id: "animalpermissions", post_field: "AnimalPermissions", label: _("Enable access permissions for animal records"), type: "check" }, 
                         { id: "incidentpermissions", post_field: "IncidentPermissions", label: _("Enable access permissions for incident records"), type: "check" }, 
-                        { id: "personpermissions", post_field: "PersonPermissions", label: _("Enable access permissions for person records"), type: "check" }
+                        { id: "personpermissions", post_field: "PersonPermissions", label: _("Enable access permissions for person records"), type: "check" },
+                        { id: "ssoenabled", post_field: "SSOEnabled", label: _("Enable single sign-on with OpenID Connect"), type: "check" },
+                        { id: "ssoissuer", post_field: "SSOIssuer", label: _("Issuer URL"), type: "text", doublesize: true },
+                        { id: "ssoclientid", post_field: "SSOClientID", label: _("Client ID"), type: "text", doublesize: true },
+                        { id: "ssoclientsecret", post_field: "SSOClientSecret", label: _("Client Secret"), type: "text", doublesize: true },
+                        { id: "ssoemailclaim", post_field: "SSOEmailClaim", label: _("Claim to match with the user's email address"), type: "text", doublesize: true },
+                        { type: "raw", fullrow: true, 
+                            markup: '<p class="centered">' + _("Register this redirect URI with your single sign-on provider: {0}").replace("{0}", "<br/><b>" + controller.ssoredirecturi + "</b>") + '</p>' }
                     ]}, 
                     { id: "tab-serviceapi", title: _("Service API"), fields: [
                         { id: "serviceenabled", post_field: "ServiceEnabled", label: _("Enable the Service API"), type: "check" },
