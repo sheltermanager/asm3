@@ -1,4 +1,4 @@
-/*global $, jQuery, _, asm, common, config, controller, dlgfx, edit_header, format, header, html, tableform, validate */
+/*global $, jQuery, _, asm, common, config, controller, dlgfx, edit_header, format, header, html, log, tableform, validate */
 
 $(function() {
 
@@ -694,6 +694,39 @@ $(function() {
                 }
             };
 
+            // Returns the USB serial number of a connected payment terminal listed in
+            // the CardcomUSBDevices option, or "" if there is none (or the browser doesn't
+            // support WebUSB, eg: Safari/Firefox). The serial is then mapped to a Cardcom
+            // terminal number on the server, using the CardcomDeviceTerminals option.
+            //
+            // REQUIRES: Chrome must allow this site to access the device, otherwise
+            // navigator.usb.getDevices() returns nothing and the default (virtual)
+            // terminal is used. To allow it without any user prompt, set the Chrome
+            // policy WebUsbAllowDevicesForUrls (via Chrome Enterprise Core, Group Policy
+            // or Intune) to, eg for the PAX A35 (vendor 0x2fb8 = 12216, product 0x236e = 9070):
+            //   [{"devices": [{"vendor_id": 12216, "product_id": 9070}],
+            //     "urls": ["https://service.sheltermanager.com"]}]
+            // using decimal IDs and the origin ASM is served from. Check that it
+            // applied at chrome://policy
+            const cardcom_device_serial = async function() {
+                if (!config.str("CardcomUserName") || !navigator.usb) { return ""; }
+                try {
+                    const hex = function(n) { return n.toString(16).padStart(4, "0"); };
+                    const wanted = config.str("CardcomUSBDevices").toLowerCase().split(",")
+                        .map(function(s) { return s.trim(); }).filter(function(s) { return s; });
+                    const devices = await navigator.usb.getDevices();
+                    for (const d of devices) {
+                        if (d.serialNumber && wanted.includes(hex(d.vendorId) + ":" + hex(d.productId))) {
+                            return d.serialNumber;
+                        }
+                    }
+                }
+                catch (e) {
+                    log.error("cardcom_device_serial: " + e);
+                }
+                return "";
+            };
+
             // Payment processor handling
             const payment_processor_popup = async function(processor_name) {
                 let row = tableform.table_selected_row(donations.table);
@@ -703,6 +736,9 @@ $(function() {
 
                 let formdata = "mode=popuprequest&processor=" + processor_name + "&person=" +
                     row.OWNERID + "&payref=" + row.OWNERCODE + "-" + row.RECEIPTNUMBER;
+                if (processor_name == "cardcom") {
+                    formdata += "&deviceserial=" + encodeURIComponent(await cardcom_device_serial());
+                }
                 const response = await common.ajax_post("donation", formdata);
                 // Close menu
                 $("#button-processor").asmmenu("hide_all");
