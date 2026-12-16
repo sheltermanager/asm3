@@ -1628,5 +1628,5 @@ def zip_media_link(dbo: Database, mediaids: List[int]) -> str:
     key = asm3.utils.uuid_str()
     asm3.cachedisk.put(key, dbo.name(), zo.getvalue(), 3600)
     completemessage = _("Archiving complete ({0} files).", l).replace("{0}", str(len(mediaids)))
-    return f'<p>{completemessage} <a target="_blank" href="/media_zipfile?get={key}"><b>' + _("Download File") + '</b></a></p>'
+    return f'<p>{completemessage} <a target="_blank" href="media_zipfile?get={key}"><b>' + _("Download File") + '</b></a></p>'
 
