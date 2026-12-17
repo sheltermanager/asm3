@@ -1163,12 +1163,16 @@ def send_movement_emails(dbo: Database, username: str, post: PostedData) -> bool
             asm3.log.add_log_email(dbo, username, asm3.log.PERSON, pid, logtype, emailto, emailcc, emailbcc, subject, body)
     return rv
 
-def is_exit_movement(dbo: Database, movemementtypeid: int) -> bool:    
+def is_exit_movement(dbo: Database, movemementtypeid: int, istrial: bool) -> bool:
     if movemementtypeid in (0, 9, 10): # None, Reservation, Cancelled Reservation
         return False
     if movemementtypeid in (2, 12): # Foster, Permanent Foster
-        return asm3.configuration.foster_on_shelter(dbo)
+        return not asm3.configuration.foster_on_shelter(dbo)
     if movemementtypeid == 8: # Retailer
-        return asm3.configuration.retailer_on_shelter(dbo)
+        return not asm3.configuration.retailer_on_shelter(dbo)
+    if movemementtypeid == 7 and istrial: # Released to wild / TNR
+        return not asm3.configuration.softrelease_on_shelter(dbo)
+    if movemementtypeid == 11 or (movemementtypeid == 1 and istrial): # Trial adoption
+        return not asm3.configuration.trial_on_shelter(dbo)
     return True
     
