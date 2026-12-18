@@ -256,12 +256,13 @@ $(function() {
                 let taskmode = task[0];
                 let taskid = task[1];
                 let taskneeddate = task[2];
-                $(this).click(async function() {
+                $(this).click(function() {
                     $("#seldate").val("");
                     // If the task needs a date, prompt for it
                     if (taskneeddate == "1") {
-                        await tableform.show_okcancel_dialog("#dialog-dt-date", _("Select"));
-                        create_task(taskid);
+                        tableform.show_okcancel_dialog("#dialog-dt-date", _("Select")).then(function() {
+                            create_task(taskid);
+                        });
                     }
                     else {
                         // No need for anything else, go create the task
