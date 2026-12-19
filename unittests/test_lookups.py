@@ -3,6 +3,7 @@ import unittest
 from unittests import base
 
 import asm3.lookups
+import asm3.utils
 
 class TestLookups(unittest.TestCase):
  
@@ -21,7 +22,14 @@ class TestLookups(unittest.TestCase):
         nid = asm3.lookups.insert_lookup(base.get_dbo(), "test", "vaccinationtype", "Test")
         asm3.lookups.update_lookup(base.get_dbo(), "test", nid, "vaccinationtype", "Test")
         asm3.lookups.delete_lookup(base.get_dbo(), "test", "vaccinationtype", nid)
-             
+
+    def test_voucher_expiration_days(self):
+        dbo = base.get_dbo()
+        post = asm3.utils.PostedData({ "lookup": "voucher", "lookupname": "Test", "expirationdays": "30" }, dbo.locale)
+        nid = asm3.lookups.upsert_lookup_from_form(dbo, "test", post)
+        self.assertEqual(30, dbo.query_int("SELECT ExpirationDays FROM voucher WHERE ID = ?", [nid]))
+        asm3.lookups.delete_lookup(dbo, "test", "voucher", nid)
+
     def test_get(self):
         self.assertNotEqual(0, len(asm3.lookups.get_account_types(base.get_dbo())))
         self.assertNotEqual(0, len(asm3.lookups.get_additionalfield_links(base.get_dbo())))

@@ -1967,6 +1967,7 @@ def sql_structure(dbo: Database) -> str:
         fstr("VoucherName"),
         fstr("VoucherDescription", True),
         fint("DefaultCost", True),
+        fint("ExpirationDays", True),
         fint("IsRetired", True) ), False)
 
     sql += table("vaccinationtype", (
