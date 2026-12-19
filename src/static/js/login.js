@@ -54,6 +54,17 @@ const login = {
                     '<img id="loginspinner" src="static/images/wait/rolling_white.svg" style="display: none; vertical-align: middle; height: 16px" />',
                 '</button>',
             '</div>',
+            '<div class="centered asm-login-sso" style="display: none; padding: 5px">',
+                '<a id="ssobutton" href="#">' + _("Login with single sign-on") + '</a>',
+            '</div>',
+            '<div class="centered asm-login-ssofail" style="display: none">',
+                '<div class="ui-state-error">',
+                    '<p>',
+                        '<span class="ui-icon ui-icon-alert"></span>',
+                        _("Single sign-on failed. Your user account may not be set up for it."),
+                    '</p>',
+                '</div>',
+            '</div>',
             '<div class="centered asm-login-fail" style="display: none">',
                 '<div class="ui-state-error">',
                     '<p>',
@@ -341,6 +352,25 @@ const login = {
             $("input#password").val(controller.hpassword);
             $("#loginbutton").button();
             self.login();
+        }
+
+        // Offer single sign-on if this database has it enabled
+        if (controller.sso) {
+            $(".asm-login-sso").show();
+            $("#ssobutton").click(function() {
+                let url = "login_sso?smaccount=" + encodeURIComponent($("#database").val() || controller.smaccount || "");
+                if (controller.target) { url += "&target=" + encodeURIComponent(controller.target); }
+                window.location = url;
+                return false;
+            });
+        }
+
+        // Show what went wrong if we came back from a failed single sign-on
+        if (controller.ssoerror == "BADIP") {
+            $(".asm-login-badip").fadeIn("slow");
+        }
+        else if (controller.ssoerror) {
+            $(".asm-login-ssofail").fadeIn("slow");
         }
 
         // Bind the reset password handerl

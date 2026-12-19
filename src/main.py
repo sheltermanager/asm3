@@ -53,6 +53,7 @@ import asm3.reports
 import asm3.search
 import asm3.service
 import asm3.smcom
+import asm3.sso
 import asm3.stock
 import asm3.template
 import asm3.users
@@ -262,6 +263,20 @@ def generate_routes() -> List[str]:
         except:
             pass # Ignore objects that don't have url attributes
     return routes
+
+def sso_enabled(database: str = "") -> bool:
+    """
+    Returns True if the login screens should offer single sign-on.
+    database: The database/account the login screen was given, if any
+    """
+    try:
+        if MULTIPLE_DATABASES and database == "": return False
+        dbo = asm3.db.get_database(database)
+        if dbo.database in asm3.db.ERROR_VALUES: return False
+        return asm3.sso.enabled(dbo)
+    except Exception as err:
+        asm3.al.error("failed checking for single sign-on: %s" % err, "main.sso_enabled")
+        return False
 
 class ASMEndpoint(object):
     """ Base class for ASM endpoints """
@@ -737,6 +752,11 @@ class configjs(ASMEndpoint):
         osmmaptiles = OSM_MAP_TILES
         osmmaptileso = asm3.configuration.osm_map_tiles_override(dbo)
         if osmmaptileso != "": osmmaptiles = osmmaptileso
+        config = asm3.configuration.get_map(dbo)
+        if "SSOClientSecret" in config and not asm3.users.check_permission_bool(o.session, asm3.users.SYSTEM_OPTIONS):
+            # Only the options screen needs this
+            config = config.copy()
+            del config["SSOClientSecret"]
         c = { "baseurl": BASE_URL,
             "serviceurl": SERVICE_URL,
             "build": BUILD,
@@ -778,7 +798,7 @@ class configjs(ASMEndpoint):
             "hascustomlogo": asm3.dbfs.file_exists(dbo, "logo.jpg"),
             "fontfiles": asm3.configuration.watermark_get_valid_font_files(),
             "colourschemes": asm3.lookups.COLOURSCHEMES,
-            "config": asm3.configuration.get_map(dbo),
+            "config": config,
             "menustructure": asm3.html.menu_structure(o.locale, 
                 asm3.publish.PUBLISHER_LIST,
                 asm3.reports.get_reports_menu(dbo, o.session.roleids, o.session.superuser), 
@@ -1367,7 +1387,9 @@ class mobile_login(ASMEndpoint):
             "target": o.post["target"],
             "smaccount": database,
             "username": username,
-            "password": password
+            "password": password,
+            "sso": sso_enabled(database),
+            "ssoerror": o.post["ssoerror"]
         }
         return asm3.html.mobile_page(l, _("Login"), [ "mobile_login.js" ], c)
 
@@ -1711,7 +1733,9 @@ class login(ASMEndpoint):
              "baseurl": BASE_URL,
              "smcomloginurl": SMCOM_LOGIN_URL,
              "nologconnection": post["nologconnection"],
-             "target": post["target"]
+             "target": post["target"],
+             "sso": sso_enabled(database),
+             "ssoerror": post["ssoerror"]
         }
         nonce = asm3.utils.uuid_str()
         s += '<script nonce="%s">\ncontroller = %s;\n' % (nonce, asm3.utils.json(c))
@@ -1746,9 +1770,12 @@ class login(ASMEndpoint):
             asm3.al.error("failed password reset: master user %s cannot be reset here" % o.post["username"], "main.login", dbo)
             return "MASTER"
         # Find the user id and email address for the username given
-        user = dbo.first_row(dbo.query("SELECT ID, EmailAddress, DisableLogin FROM users WHERE LOWER(UserName) LIKE ?", [o.post["username"].lower()]))
+        user = dbo.first_row(dbo.query("SELECT * FROM users WHERE LOWER(UserName) LIKE ?", [o.post["username"].lower()]))
         if not user or not user.EMAILADDRESS or user.DISABLELOGIN == 1: 
             asm3.al.error("failed password reset: user %s is disabled, does not exist or have an email address" % o.post["username"], "main.login", dbo)
+            return "NOEMAIL"
+        if asm3.users.is_sso_user(dbo, user):
+            asm3.al.error("failed password reset: user %s logs in with single sign-on" % o.post["username"], "main.login", dbo)
             return "NOEMAIL"
         # Generate a random cache key for this reset
         cache_key = asm3.utils.uuid_str()
@@ -1763,6 +1790,78 @@ class login(ASMEndpoint):
             _("To reset your ASM password, please follow this link:", l) + "\n\n" + resetlink + "\n\n" +
             _("This link will remain active for 10 minutes.", l))
         return "OK"
+
+class login_sso(ASMEndpoint):
+    """
+    Starts a login with single sign-on by sending the user to the provider.
+    """
+    url = "login_sso"
+    check_logged_in = False
+
+    def content(self, o):
+        database = o.post["smaccount"]
+        mobile = o.post["mobile"] == "1"
+        loginpage = asm3.utils.iif(mobile, "mobile_login", "login")
+        failurl = "%s?ssoerror=FAIL" % loginpage
+        if database != "": failurl += "&smaccount=%s" % asm3.utils.encode_uri(database)
+        if MULTIPLE_DATABASES and database == "":
+            self.redirect(loginpage)
+        dbo = asm3.db.get_database(database)
+        if dbo.database in asm3.db.ERROR_VALUES or not asm3.sso.enabled(dbo):
+            self.redirect(failurl)
+        try:
+            attempt = asm3.sso.start(dbo, database, o.post["target"], mobile)
+        except Exception as err:
+            asm3.al.error("failed starting single sign-on: %s" % err, "main.login_sso", dbo, sys.exc_info())
+            self.redirect(failurl)
+        # Tie the attempt to this browser so the callback cannot be completed by another one
+        # (samesite lax so that the cookie comes back when the provider redirects to us)
+        web.setcookie("asm_sso_state", attempt["state"], expires=asm3.sso.STATE_TTL, secure=SESSION_SECURE_COOKIE, httponly=True, samesite="lax")
+        self.cache_control(0)
+        self.redirect(attempt["url"])
+
+class login_sso_callback(ASMEndpoint):
+    """
+    Where the single sign-on provider sends the user after they have signed in.
+    """
+    url = "login_sso_callback"
+    check_logged_in = False
+
+    def content(self, o):
+        state = o.post["state"]
+        info = asm3.sso.pop_state(state)
+        cookie = self.get_cookie("asm_sso_state")
+        web.setcookie("asm_sso_state", "", expires=-1, secure=SESSION_SECURE_COOKIE, httponly=True, samesite="lax")
+        self.cache_control(0)
+        if info is None or not cookie or cookie != state:
+            asm3.al.error("single sign-on callback from %s with unknown, expired or mismatched state" % self.remote_ip(), "main.login_sso_callback")
+            self.redirect("login?ssoerror=FAIL")
+        loginpage = asm3.utils.iif(info["mobile"], "mobile_login", "login")
+        failurl = loginpage + "?ssoerror=%s"
+        if info["database"] != "": failurl += "&smaccount=%s" % asm3.utils.encode_uri(info["database"])
+        dbo = asm3.db.get_database(info["database"])
+        if dbo.database in asm3.db.ERROR_VALUES or not asm3.sso.enabled(dbo):
+            self.redirect(failurl % "FAIL")
+        if o.post["error"] != "" or o.post["code"] == "":
+            asm3.al.error("single sign-on provider returned an error: %s %s" % (o.post["error"], o.post["error_description"]), "main.login_sso_callback", dbo)
+            self.redirect(failurl % "FAIL")
+        try:
+            claims = asm3.sso.get_claims(dbo, o.post["code"], info)
+        except Exception as err:
+            asm3.al.error("single sign-on failed: %s" % err, "main.login_sso_callback", dbo, sys.exc_info())
+            self.redirect(failurl % "FAIL")
+        email = asm3.sso.email_from_claims(dbo, claims)
+        if email == "":
+            asm3.al.error("single sign-on failed: no '%s' claim in the ID token" % asm3.configuration.sso_email_claim(dbo), "main.login_sso_callback", dbo)
+            self.redirect(failurl % "FAIL")
+        user = asm3.users.sso_login(dbo, session, email, self.remote_ip(), self.user_agent(), PATH)
+        if user in ( "FAIL", "BADIP" ):
+            self.redirect(failurl % user)
+        # Only go to a page of ours after login
+        target = info["target"]
+        if target == "" or target.startswith("/") or target.startswith("\\") or target.find(":") != -1 or target.find("\n") != -1 or target.find("\r") != -1:
+            target = asm3.utils.iif(info["mobile"], "mobile", "main")
+        self.redirect(target)
 
 class logout(ASMEndpoint):
     url = "logout"
@@ -3060,6 +3159,7 @@ class change_user_settings(JSONEndpoint):
             asm3.users.update_user_otp_secret(o.dbo, u.ID, secret)
         return {
             "user": u,
+            "ssouser": asm3.users.is_sso_user(o.dbo, u),
             "smcom": asm3.smcom.active(),
             "locales": get_locales(),
             "sigtype": ELECTRONIC_SIGNATURES,
@@ -6872,6 +6972,7 @@ class options(JSONEndpoint):
             "reservationstatuses": asm3.lookups.get_reservation_statuses(dbo),
             "sizes": asm3.lookups.get_sizes(dbo),
             "species": asm3.lookups.get_species(dbo),
+            "ssoredirecturi": asm3.sso.redirect_uri(),
             "stockusagetypes": asm3.lookups.get_stock_usage_types(dbo),
             "stocklocations": asm3.lookups.get_stock_locations(dbo),
             "taxrates": asm3.lookups.get_tax_rates(dbo),
