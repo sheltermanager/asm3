@@ -526,13 +526,13 @@ $(function() {
                 s.push('</span></td>');
                 if (m.PRIORITY == 1) {
                     s.push('<td id="mt' + m.ID + '">');
-                    s.push('<span class="mtext asm-expander" data-expander-limit="50" data-expander-mode="trailing" style="font-weight: bold !important">' + m.MESSAGE + '</span>');
+                    s.push('<span class="mtext asm-expander" data-expander-limit="50" data-expander-mode="trailing" style="font-weight: bold !important">' + common.replace_all(m.MESSAGE, "\n", "<br/>") + '</span>');
                     s.push('<a class="messagetoggle" href="#" data="' + m.ID + '"></a>');
                     s.push('</td>');
                 }
                 else {
                     s.push('<td id="mt' + m.ID + '">');
-                    s.push('<span class="mtext asm-expander" data-expander-limit="50" data-expander-mode="trailing">' + m.MESSAGE + '</span>');
+                    s.push('<span class="mtext asm-expander" data-expander-limit="50" data-expander-mode="trailing">' + common.replace_all(m.MESSAGE, "\n", "<br/>") + '</span>');
                     s.push('<a class="messagetoggle" href="#" data="' + m.ID + '"></a>');
                     s.push('</td>');
                 }
