@@ -1497,6 +1497,7 @@ def medical_tags(dbo: Database, medicals: Results) -> Tags:
             "MEDICALSTARTDATE"+i        : python2display(l, m["STARTDATE"]),
             "MEDICALTREATMENTSGIVEN"+i  : str(m["TREATMENTSGIVEN"]),
             "MEDICALTREATMENTSREMAINING"+i: str(m["TREATMENTSREMAINING"]),
+            "MEDICALTYPE"+i             : str(m["MEDICALTYPENAME"]),
             "MEDICALNEXTTREATMENTDUE"+i : python2display(l, m["NEXTTREATMENTDUE"]),
             "MEDICALLASTTREATMENTGIVEN"+i: str(m["LASTTREATMENTGIVEN"]),
             "MEDICALLASTTREATMENTCOMMENTS"+i: m["LASTTREATMENTCOMMENTS"],
