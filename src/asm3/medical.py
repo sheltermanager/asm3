@@ -432,7 +432,7 @@ def get_regimens_ids(dbo: Database, ids: List[int]) -> Results:
     l = dbo.locale
     idin = ",".join([ str(x) for x in ids ])
     limit1 = dbo.sql_limit(1)
-    sql = "SELECT am.*, " \
+    sql = "SELECT am.*, lksmedicaltype.MedicalTypeName, " \
         "(SELECT amt.DateRequired FROM animalmedicaltreatment amt WHERE amt.AnimalMedicalID = am.ID AND amt.DateGiven Is Null " \
         f"ORDER BY amt.DateRequired DESC {limit1}) AS NextTreatmentDue, " \
         "(SELECT amt.DateGiven FROM animalmedicaltreatment amt WHERE amt.AnimalMedicalID = am.ID AND amt.DateGiven Is Not Null " \
@@ -442,7 +442,9 @@ def get_regimens_ids(dbo: Database, ids: List[int]) -> Results:
         "(SELECT adv.OwnerName FROM animalmedicaltreatment amt INNER JOIN owner adv ON adv.ID=amt.AdministeringVetID " \
         "WHERE amt.AnimalMedicalID = am.ID AND amt.DateGiven Is Not Null " \
         f"ORDER BY amt.DateGiven DESC {limit1}) AS LastTreatmentVetName " \
-        f"FROM animalmedical am WHERE am.ID IN ({idin}) ORDER BY am.ID"
+        "FROM animalmedical am " \
+        "LEFT OUTER JOIN lksmedicaltype ON am.MedicalTypeID = lksmedicaltype.ID " \
+        f"WHERE am.ID IN ({idin}) ORDER BY am.ID"
     rows = dbo.query(sql)
     # Now add our extra named fields
     return embellish_regimen(l, rows)
