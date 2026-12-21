@@ -7317,7 +7317,10 @@ def update_animal_figures_onshelter(dbo: Database, animalid: int):
     if not date:
         return
     date = date.replace(hour=0, minute=0, second=0, microsecond=0)
-    movements = dbo.query("SELECT MovementDate, ReturnDate, MovementType FROM adoption WHERE AnimalID = ? ORDER BY MovementDate", (animalid,))
+    movements = dbo.query(
+        "SELECT MovementDate, ReturnDate, MovementType, IsTrial FROM adoption WHERE AnimalID = ? ORDER BY MovementDate ",
+        (animalid,)
+    )
 
     # Get deceased date if died on shelter
     deceaseddate = dbo.query_date("SELECT DeceasedDate FROM animal WHERE ID = ? AND DiedOffShelter = 0", [animalid])
@@ -7325,7 +7328,7 @@ def update_animal_figures_onshelter(dbo: Database, animalid: int):
     outboundmovements = []
     inboundmovements = []
     for movement in movements:
-        if asm3.movement.is_exit_movement(dbo, movement.MOVEMENTTYPE):
+        if asm3.movement.is_exit_movement(dbo, movement.MOVEMENTTYPE, movement.ISTRIAL):
             outboundmovements.append(movement.MOVEMENTDATE)
             if movement.RETURNDATE:
                 inboundmovements.append(movement.RETURNDATE)
