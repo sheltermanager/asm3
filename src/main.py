@@ -2188,7 +2188,7 @@ class animal_diary(JSONEndpoint):
 
 class animal_condition(JSONEndpoint):
     url = "animal_condition"
-    get_permissions = asm3.users.VIEW_DIET
+    get_permissions = asm3.users.VIEW_CONDITION
 
     def controller(self, o):
         dbo = o.dbo
