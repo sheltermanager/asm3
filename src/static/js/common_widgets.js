@@ -1567,6 +1567,7 @@ $.fn.expander = asm_widget({
                     container.find(".asm-overflow").fadeIn();
                 }
             }
+            return false;
         });
     }
 });
