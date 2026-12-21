@@ -1172,7 +1172,7 @@ def is_exit_movement(dbo: Database, movemementtypeid: int, istrial: bool) -> boo
         return not asm3.configuration.retailer_on_shelter(dbo)
     if movemementtypeid == 7 and istrial: # Released to wild / TNR
         return not asm3.configuration.softrelease_on_shelter(dbo)
-    if movemementtypeid == 11 or (movemementtypeid == 1 and istrial): # Trial adoption
+    if movemementtypeid == 1 and istrial: # Trial adoption
         return not asm3.configuration.trial_on_shelter(dbo)
     return True
     
