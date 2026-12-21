@@ -1198,7 +1198,7 @@ to the end of the keys listed below (eg: CitationName1, FineAmount1)
 
 CitationName
     The type of citation being issued
-CItationNumber
+CitationNumber
     The identification number of the citation
 CitationDate
     The date of the citation
@@ -1220,6 +1220,8 @@ CitationsTotalPaidFines
     The total amount of fines within the selected citations that have been paid
 CitationsTotalUnpaidFines
     The total amount of fines within the selected citations that have not been paid
+Citation Additional Fields
+    Additional fields in citations can be accessed via CitationFIELDNAME    
 
 Equipment Loan Keys
 -------------------
