@@ -845,6 +845,16 @@ $.fn.select = asm_widget({
             });
             t.selectmenu("menuWidget").css("height", "200px");
         }
+        t.change(function() {
+            console.log(t);
+            let desc = t.find("option:selected").attr("data-description");
+            if (desc) {
+                t.parent().find(".seldesc").html('<small>' + desc + '</small>');
+            } else {
+                t.parent().find(".seldesc").html('');
+            }
+            console.log("Select changed - " + desc);
+        });
     },
 
     disable: function(t) {

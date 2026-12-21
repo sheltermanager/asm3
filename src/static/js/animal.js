@@ -39,7 +39,7 @@ $(function() {
                 { post_field: "sex", json_field: "SEX", label: _("Sex"), type: "select", 
                     options: { displayfield: "SEX", rows: controller.sexes }},
                 { post_field: "animaltype", json_field: "ANIMALTYPEID", label: _("Type"), type: "select", 
-                    options: { displayfield: "ANIMALTYPE", rows: controller.animaltypes }},
+                    options: html.list_to_options(controller.animaltypes, "ID", "ANIMALTYPE", "ANIMALDESCRIPTION"), rows: controller.animaltypes },
                 { post_field: "basecolour", json_field: "BASECOLOURID", label: _("Color"), type: "select", 
                     options: { displayfield: "BASECOLOUR", rows: controller.colours }},
                 { post_field: "coattype", json_field: "COATTYPE", label: _("Coat Type"), type: "select", 

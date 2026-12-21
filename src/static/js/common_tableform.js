@@ -1864,6 +1864,7 @@ const tableform = {
             d += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield);
         }
         d += "</select>";
+        d += '<div class="seldesc"></div>';
         if (v.xbutton) { d += " <button id=\"button-" + v.id + "\">" + v.xbutton + "</button>"; }
         if (v.xmarkup) { d += v.xmarkup; }
         return tableform._render_formfield(v, d);
