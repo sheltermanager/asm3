@@ -1526,7 +1526,11 @@ $.fn.expander = asm_widget({
         }
 
         container.css("cursor", "pointer");
+
+        // Split the elements to be expanded up. Everything that is not initially visible is given a class
+        // of asm-overflow so that it can be toggled by the expander
         if (classname) {
+            // We have many elements with class of classname
             let elements = container.find("." + classname);
             $.each(elements, function(i, v) {
                 if ( i >= limit ) {
@@ -1535,9 +1539,12 @@ $.fn.expander = asm_widget({
                 }
             });
         } else {
+            // We're breaking a long piece of text
             let text = container.text();
             if (text.length > limit) {
-                container.html('<span>' + text.slice(0, limit) +'</span><span class="asm-overflow" style="display: none;">' + text.slice(limit, -1) + '</span>');
+                let prelimit = text.slice(0, limit);
+                let postlimit = common.replace_all(text.slice(limit, -1), '\\^', '<br>'); // this allows line breaks to be encoded as ^, since whitespace will be eaten by this point
+                container.html('<span>' + prelimit +'</span><span class="asm-overflow" style="display: none;">' + postlimit + '</span>');
             }
         }
 
