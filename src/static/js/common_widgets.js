@@ -1544,7 +1544,7 @@ $.fn.expander = asm_widget({
             if (text.length > limit) {
                 // Chop the text either side of the limit, allow line breaks to be encoded as ^, since actual whitespace will be eaten by this point
                 let prelimit = common.replace_all(text.slice(0, limit), '\\^', '<br>');
-                let postlimit = common.replace_all(text.slice(limit, -1), '\\^', '<br>'); 
+                let postlimit = common.replace_all(text.slice(limit), '\\^', '<br>'); 
                 container.html('<span>' + prelimit +'</span><span class="asm-overflow" style="display: none;">' + postlimit + '</span>');
             }
             else {
