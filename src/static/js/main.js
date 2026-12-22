@@ -854,11 +854,12 @@ $(function() {
                         }
                         h += $("#expires").val();
                         h += "</span></td>";
+                        let msg = common.replace_all($("#message").val(), '\n', '<br>');
                         if ($("#priority").val() == 1) {
-                            h += '<td><span class="mtext" style="font-weight: bold !important">' + $("#message").val() + '</span></td>\n';
+                            h += '<td><span class="mtext" style="font-weight: bold !important">' + msg + '</span></td>\n';
                         }
                         else {
-                            h += '<td><span class="mtext">' + $("#message").val() + '</span></td>\n';
+                            h += '<td><span class="mtext">' + msg + '</span></td>\n';
                         }
                         h += "</tr>";
                         $("#asm-messageboard > tbody:first").prepend(h);

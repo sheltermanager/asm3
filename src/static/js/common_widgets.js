@@ -1547,6 +1547,9 @@ $.fn.expander = asm_widget({
                 let postlimit = common.replace_all(text.slice(limit, -1), '\\^', '<br>'); 
                 container.html('<span>' + prelimit +'</span><span class="asm-overflow" style="display: none;">' + postlimit + '</span>');
             }
+            else {
+                container.html('<span>' + common.replace_all(text, '\\^', '<br>'));
+            }
         }
 
         if ( ( !classname && container.text().length > limit ) || ( classname && container.find("." + classname).length > limit ) ) {
