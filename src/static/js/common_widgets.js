@@ -168,6 +168,9 @@ $.fn.fromJSON = function(row) {
         else if (n.hasClass("asm-selectmulti")) {
             n.selectmulti("value", String(row[f]));
         }
+        else if (n.hasClass("asm-selectbox")) {
+            n.select("value", String(row[f]));
+        }
         else {
             n.val(html.decode(row[f]));
         }
@@ -846,14 +849,13 @@ $.fn.select = asm_widget({
             t.selectmenu("menuWidget").css("height", "200px");
         }
         t.change(function() {
-            console.log(t);
             let desc = t.find("option:selected").attr("data-description");
             if (desc) {
-                t.parent().find(".seldesc").html('<small>' + desc + '</small>');
+                $('<div class="seldesc"><small>' + desc + '</small></div>').insertAfter(t);
             } else {
-                t.parent().find(".seldesc").html('');
+                t.parent().parent().find(".seldesc").remove();
+
             }
-            console.log("Select changed - " + desc);
         });
     },
 
@@ -931,6 +933,10 @@ $.fn.select = asm_widget({
             }
             else if (t.hasClass("asm-selectmenu")) {
                 t.selectmenu("refresh");
+            }
+            let desc = t.find("option:selected").attr("data-description");
+            if (desc) {
+                $('<div class="seldesc"><small>' + desc + '</small></div>').insertAfter(t);
             }
         }
         else {

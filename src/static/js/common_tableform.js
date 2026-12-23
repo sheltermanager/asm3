@@ -1859,12 +1859,11 @@ const tableform = {
             d += v.options;
         }
         else if (v.options && v.options.rows) {
-            if (v.options.prepend) { d += v.options.prepend; }
-            if (!v.options.valuefield) { v.options.valuefield = "ID"; } // assume ID if not given - is for most things
-            d += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield);
+            if ( v.options.prepend) { d += v.options.prepend; }
+            if ( !v.options.valuefield) { v.options.valuefield = "ID"; } // assume ID if not given - is for most things
+            d += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield, v.options.descfield);
         }
         d += "</select>";
-        d += '<div class="seldesc"></div>';
         if (v.xbutton) { d += " <button id=\"button-" + v.id + "\">" + v.xbutton + "</button>"; }
         if (v.xmarkup) { d += v.xmarkup; }
         return tableform._render_formfield(v, d);
