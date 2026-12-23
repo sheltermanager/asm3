@@ -370,14 +370,14 @@ ORIGINALOWNERFLAGS
 ORIGINALOWNERADDITIONAL<fieldname> 
     If you have person additional fields defined, you can put the uppercased version of their name as a suffix to this. Eg, for an additional field called DateOfBirth ORIGINALOWNERADDITIONALDATEOFBIRTH.
 PERSONCLASS
-    1 = Individual, 2 = Organisation.
-PERSONTITLE
+    1 = Individual, 2 = Organisation, 3 = Couple (setting the person class to a couple unlocks the PERSON 2 fields)
+PERSONTITLE / PERSONTITLE2
     The person's title.
-PERSONINITIALS
+PERSONINITIALS / PERSONINITIALS2
     The person's initials.
-PERSONFIRSTNAME
+PERSONFIRSTNAME / PERSONFIRSTNAME2
     The person's first name (forenames).
-PERSONLASTNAME
+PERSONLASTNAME / PERSONLASTNAME2
     The person's last name (surname).
 PERSONNAME
     If this field is supplied, ASM will assume it contains first names and a last name, overriding any fields that set those. Everything up to the last space is considered first names and everything up to the last space the last name.
@@ -393,11 +393,11 @@ PERSONJURISDICTION
     The person's jurisdiction.
 PERSONHOMEPHONE
     The person's home phone number.
-PERSONWORKPHONE
+PERSONWORKPHONE / PERSONWORKPHONE2
     The person's work phone number.
-PERSONCELLPHONE
+PERSONCELLPHONE / PERSONCELLPHONE2
     The person's cell/mobile number.
-PERSONEMAIL
+PERSONEMAIL / PERSONEMAIL2
     The person's email address.
 PERSONGDPRCONTACTOPTIN
     The GDPR contact optin values, separated by a comma. These values are: didnotask, declined, email, post, sms, phone.
