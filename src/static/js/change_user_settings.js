@@ -181,6 +181,8 @@ $(function() {
             }
             $("#realname").val(html.decode(u.REALNAME));
             $("#email").val(u.EMAILADDRESS);
+            // sso users can't change their own email, see users.update_user_settings
+            $("#email").prop("disabled", controller.ssouser);
             $("#locale").select("value", u.LOCALEOVERRIDE);
             $("#theme").select("value", u.THEMEOVERRIDE);
             $("#enabletotp").val(u.ENABLETOTP);

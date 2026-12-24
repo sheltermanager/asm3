@@ -53,6 +53,9 @@ $(document).ready(function() {
             '<div id="spinner" class="spinner-border spinner-border-sm" style="display: none"></div>',
             '</button>',
             '</center>',
+            '<center id="sso-container" class="mt-3" style="display: none">',
+                '<a id="btn-sso" href="#">' + _("Login with single sign-on") + '</a>',
+            '</center>',
             '</form>',
         '</div>'
     ].join("\n");
@@ -139,6 +142,23 @@ $(document).ready(function() {
     if (controller.password) { $("#password").val(controller.password); }
 
     $("#btn-login").click(do_login);
+
+    if (controller.sso) {
+        $("#sso-container").show();
+        $("#btn-sso").click(function() {
+            let url = "login_sso?mobile=1&smaccount=" + encodeURIComponent($("#database").val() || controller.smaccount || "");
+            if (controller.target) { url += "&target=" + encodeURIComponent(controller.target); }
+            window.location = url;
+            return false;
+        });
+    }
+
+    if (controller.ssoerror == "BADIP") {
+        show_dlg("Error", _("Login not allowed from this IP address."));
+    }
+    else if (controller.ssoerror) {
+        show_dlg("Error", _("Single sign-on failed. Your user account may not be set up for it."));
+    }
 
 });
 
