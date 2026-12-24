@@ -480,10 +480,12 @@ $(function() {
                         ]}, 
                     { id: "tab-buddyid", title: "BuddyID Microchips", classes: 'localeus hasbuddyid',
                         info: 'Find out more at ' + 
-                        '<a target="_blank" href="https://buddyid.com/pet-microchips-and-registration/">https://buddyid.com/pet-microchips-and-registration/</a>', 
+                        '<a target="_blank" href="https://buddyid.com/pet-microchips-and-registration/">https://buddyid.com/pet-microchips-and-registration/</a>. ' + 
+                        'A provider code OR provider ID is required. You may supply both as long as they represent the same BuddyID account.', 
                         fields: [
                             { id: "enabledbd", label: _("Enabled"), type: "check", classes: 'enablecheck' }, 
-                            { id: "bdprovidercode", post_field: "BuddyIDProviderCode", label: "BuddyID Provider Code", type: "text", doublesize: true }
+                            { id: "bdprovidercode", post_field: "BuddyIDProviderCode", label: "BuddyID Provider Code", type: "text", doublesize: true },
+                            { id: "bdproviderid", post_field: "BuddyIDProviderID", label: "BuddyID Provider ID", type: "text", doublesize: true }
                         ]}, 
                     { id: "tab-foundanimals", title: "Found/24Pet Microchips", classes: 'localeus localeca hasfoundanimals',
                         info: 'Find out more at <a target="_blank" href="http://www.my24pet.com">www.my24pet.com</a><br/>' +
