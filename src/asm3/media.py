@@ -13,7 +13,11 @@ from asm3.sitedefs import RESIZE_IMAGES_DURING_ATTACH, RESIZE_IMAGES_SPEC, SCALE
 from asm3.typehints import Database, Dict, List, PostedData, ResultRow, Results, Tuple
 
 from datetime import datetime
+import hashlib
+import hmac
+import html
 import os
+import re
 import tempfile
 import zipfile
 
@@ -823,9 +827,14 @@ def get_signature_link(dbo: Database, mid: int, post: PostedData) -> str:
         raise asm3.utils.ASMValidationError("cannot find media with ID %s" % mid)
     if m.MEDIAMIMETYPE != "text/html": 
         raise asm3.utils.ASMValidationError("invalid mime type for document signing %s" % m.MEDIAMIMETYPE)
-    token = asm3.utils.md5_hash_hex("%s%s" % (m.ID, m.LINKID))
+    token = get_signature_token(dbo, m)
     url = "%s?account=%s&method=sign_document&email=%s&formid=%d&token=%s" % (SERVICE_URL, dbo.name(), asm3.utils.strip_email_address(post["to"]).replace("@", "%40"), mid, token)
     return url
+
+def get_signature_token(dbo: Database, m: ResultRow) -> str:
+    """ Returns the token that has to accompany a request to view or sign media record m by email """
+    key = asm3.configuration.signature_token_key(dbo)
+    return hmac.new(asm3.utils.str2bytes(key), asm3.utils.str2bytes("%s:%s" % (m.ID, m.LINKID)), hashlib.sha256).hexdigest()
 
 def get_video_thumbnail(dbo: Database, dbfsid: int) -> bytes:
     cache_ttl = 86400 * 7
@@ -865,7 +874,7 @@ def send_signature_request(dbo: Database, username: str, mid: int, post: PostedD
         raise asm3.utils.ASMValidationError("cannot find media with ID %s" % mid)
     if m.MEDIAMIMETYPE != "text/html": 
         raise asm3.utils.ASMValidationError("invalid mime type for document signing %s" % m.MEDIAMIMETYPE)
-    token = asm3.utils.md5_hash_hex("%s%s" % (m.ID, m.LINKID))
+    token = get_signature_token(dbo, m)
     url = "%s?account=%s&method=sign_document&email=%s&formid=%d&token=%s" % (SERVICE_URL, dbo.name(), asm3.utils.strip_email_address(emailadd).replace("@", "%40"), mid, token)
     body = asm3.utils.replace_url_token(body, url, m.MEDIANOTES)
     if post.boolean("addtolog"):
@@ -902,6 +911,9 @@ def sign_document(dbo: Database, username: str, mid: int, sigurl: str, signdate:
     try:
         # If a sigurl is set, verify that it contains valid base64 data
         if sigurl != "":
+            # The whole value goes into the document, so it cannot be anything but an image data url
+            if not re.fullmatch(r"data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+", sigurl):
+                raise Exception("not an image data url")
             b64data = sigurl[sigurl.find(",")+1:]
             imgdata = asm3.utils.base64decode(b64data)
             # Verify that the data is a valid image and contains fewer
@@ -916,6 +928,9 @@ def sign_document(dbo: Database, username: str, mid: int, sigurl: str, signdate:
     except Exception as err:
         asm3.al.error("signature data is not valid: %s" % err, "media.sign_document", dbo)
         raise asm3.utils.ASMValidationError("Signature data is not valid")
+    # These come from request headers and are output in the document
+    docip = html.escape(remoteip)
+    docua = html.escape(useragent)
     # Does the document have a signing placeholder image? If so, replace it
     content = asm3.utils.bytes2str(asm3.dbfs.get_string_id(dbo, m.DBFSID))
     if content.find(SIG_PLACEHOLDER) != -1:
@@ -926,16 +941,16 @@ def sign_document(dbo: Database, username: str, mid: int, sigurl: str, signdate:
             content = content.replace(SIG_DATE_PLACEHOLDER, signdate)
         if content.find(SIG_IP_PLACEHOLDER) != -1:
             asm3.al.debug("document %s: found signature IP placeholder" % mid, "media.sign_document", dbo)
-            content = content.replace(SIG_IP_PLACEHOLDER, remoteip)
+            content = content.replace(SIG_IP_PLACEHOLDER, docip)
         if content.find(SIG_UA_PLACEHOLDER) != -1:
             asm3.al.debug("document %s: found signature UA placeholder" % mid, "media.sign_document", dbo)
-            content = content.replace(SIG_UA_PLACEHOLDER, useragent)
+            content = content.replace(SIG_UA_PLACEHOLDER, docua)
     else:
         # Create the signature at the foot of the document
         asm3.al.debug("document %s: no placeholder, appending" % mid, "media.sign_document", dbo)
         sig = "<hr />\n"
         if sigurl != "": sig += '<p><img src="' + sigurl + '" /></p>\n'
-        sig += "<p>%s | %s | %s</p>\n" % (signdate, remoteip, useragent)
+        sig += "<p>%s | %s | %s</p>\n" % (signdate, docip, docua)
         content += sig
     # Create a hash of the contents and set it on all media records pointing to this DBFSID
     # (this gracefully handles animal/person media doc entries that point to the same DBFS file)

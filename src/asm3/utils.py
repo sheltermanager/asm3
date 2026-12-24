@@ -1841,6 +1841,20 @@ def html_to_pdf_xhtml2pdf(dbo: Database, htmldata: str, styles: List[str] = [], 
         asm3.al.error(str(err), "html_to_pdf_xhtml2pdf", dbo)
         raise ASMError(str(err))
 
+def weasyprint_url_fetcher() -> Any:
+    """
+    Returns a url fetcher for weasyprint that does not open files on the server. Without one,
+    file:// urls in the HTML are read and can end up in the PDF.
+    """
+    ALLOWED = ( "http", "https", "data" )
+    import weasyprint
+    if hasattr(weasyprint, "URLFetcher"): # newer versions
+        return weasyprint.URLFetcher(allowed_protocols=ALLOWED)
+    def fetcher(url, *args, **kwargs):
+        if url.split(":")[0].lower() not in ALLOWED: raise ValueError("url not allowed: %s" % url)
+        return weasyprint.default_url_fetcher(url, *args, **kwargs)
+    return fetcher
+
 def html_to_pdf_weasyprint(dbo: Database, htmldata: str, styles: List[str] = [], pdfopts: Dict[str, str] = {}) -> bytes:
     """
     Converts HTML content to PDF and returns the PDF file data as bytes.
@@ -1869,7 +1883,7 @@ def html_to_pdf_weasyprint(dbo: Database, htmldata: str, styles: List[str] = [],
     # Do the conversion
     try:
         from weasyprint import HTML
-        return HTML(string=header + htmldata + footer).write_pdf(presentational_hints=True, zoom=1)
+        return HTML(string=header + htmldata + footer, url_fetcher=weasyprint_url_fetcher()).write_pdf(presentational_hints=True, zoom=1)
     except Exception as err:
         asm3.al.error(str(err), "html_to_pdf_weasyprint", dbo)
         raise ASMError(str(err))

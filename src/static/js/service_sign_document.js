@@ -79,6 +79,7 @@ $(document).ready(function() {
             "account":      controller.account,
             "method":       "sign_document",
             "formid":       controller.id, 
+            "token":        controller.token,
             "sig":          $("#signature").asmsignature("value"),
             "email":        controller.email,
             "sendsigned":   $("#sendsigned").is(":checked") ? "on" : ""

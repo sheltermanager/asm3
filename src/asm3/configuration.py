@@ -1800,6 +1800,14 @@ def show_weight_in_lbs_fraction(dbo: Database) -> bool:
 def show_weight_units_in_log(dbo: Database) -> bool:
     return cboolean(dbo, "ShowWeightUnitsInLog", DEFAULTS["ShowWeightUnitsInLog"] == "Yes")
 
+def signature_token_key(dbo: Database) -> str:
+    """ Returns the random key for the tokens in document signing links, creating it on first use """
+    key = cstring(dbo, "SignatureTokenKey")
+    if key == "":
+        key = asm3.utils.uuid_str()
+        cset(dbo, "SignatureTokenKey", key)
+    return key
+
 def signpad_ids(dbo: Database, user, newval = None) -> Any:
     if newval is None:
         return cstring(dbo, "SignpadIds%s" % user, "")

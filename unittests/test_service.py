@@ -219,12 +219,23 @@ class TestService(unittest.TestCase):
         media = asm3.media.get_media_by_id(base.get_dbo(), mediaidp)
         data = {
             "sig": signatureimagedata,
-            "token": asm3.utils.md5_hash_hex("%s%s" % (media.ID, media.LINKID)),
+            "token": asm3.media.get_signature_token(base.get_dbo(), media),
             "formid": str(media.ID),
             "method": "sign_document"
         }
-        post = asm3.utils.PostedData(data, "en")
-        asm3.service.handler(post, base.get_dbo().installpath, "1.1.1.1", "", "Mozilla",  "", True, base.get_dbo())
+        def sign(**changes):
+            post = asm3.utils.PostedData({**data, **changes}, "en")
+            return asm3.service.handler(post, base.get_dbo().installpath, "1.1.1.1", "", "<b>Mozilla</b>",  "", True, base.get_dbo())
+
+        # Without the right token, or with a signature that is not just an image, nothing is signed
+        for changes in ( { "token": "" }, { "token": "wrong" }, { "sig": '" /><b>x</b><img src="' + signatureimagedata } ):
+            with self.assertRaises(Exception): sign(**changes)
+            self.assertFalse(asm3.media.has_signature(base.get_dbo(), mediaidp))
+
+        self.assertEqual("OK", sign()[3])
+        self.assertTrue(asm3.media.has_signature(base.get_dbo(), mediaidp))
+        dummy, dummy, dummy, content = asm3.media.get_media_file_data(base.get_dbo(), mediaidp)
+        self.assertNotIn(b"<b>Mozilla</b>", content)
 
         # Clean up
         asm3.movement.delete_movement(base.get_dbo(), "test", mid)

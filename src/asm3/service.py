@@ -505,9 +505,10 @@ def checkout_licence_post(dbo: Database, post: PostedData) -> str:
     url = "%s?%s" % (SERVICE_URL, asm3.utils.urlencode(params))
     return url
 
-def sign_document_page(dbo: Database, mid: int, email: str) -> str:
+def sign_document_page(dbo: Database, mid: int, email: str, token: str = "") -> str:
     """ Outputs a page that allows signing of document with media id mid. 
-        email is the address to send a copy of the signed document to. """
+        email is the address to send a copy of the signed document to.
+        token is the token from the signing link, the page sends it back with the signature. """
     l = dbo.locale
     scripts = [ 
         asm3.html.css_tag(JQUERY_UI_CSS % { "theme": "asm"}, idattr="jqt", addbuild=True),
@@ -530,6 +531,7 @@ def sign_document_page(dbo: Database, mid: int, email: str) -> str:
         "id":       mid,
         "account":  dbo.name(),
         "email":    email,
+        "token":    token,
         "notes":    asm3.media.get_notes_for_id(dbo, int(mid)),
         "signed":   asm3.media.has_signature(dbo, mid),
         "content":  content
@@ -1017,14 +1019,13 @@ def handler(post: PostedData, path: str, remoteip: str, referer: str, useragent:
     elif method == "sign_document":
         if formid == 0:
             raise asm3.utils.ASMError("method sign_document requires a valid formid")
+        # The token is needed to view the document and to sign it
+        m = asm3.media.get_media_by_id(dbo, formid)
+        if m is None: raise asm3.utils.ASMError("invalid link")
+        if post["token"] != asm3.media.get_signature_token(dbo, m): raise asm3.utils.ASMError("invalid token")
         if post["sig"] == "":
-            m = asm3.media.get_media_by_id(dbo, formid)
-            if m is None: raise asm3.utils.ASMError("invalid link")
-            token = asm3.utils.md5_hash_hex("%s%s" % (m.ID, m.LINKID))
-            if token != post["token"]: raise asm3.utils.ASMError("invalid token")
-            return set_cached_response(cache_key, account, "text/html", 2, 2, sign_document_page(dbo, formid, post["email"]))
+            return set_cached_response(cache_key, account, "text/html", 2, 2, sign_document_page(dbo, formid, post["email"], post["token"]))
         else:
-            m = asm3.media.get_media_by_id(dbo, formid)
             signdate = "%s %s" % (python2display(l, dbo.now()), format_time(dbo.now()))
             asm3.media.sign_document(dbo, "service", formid, post["sig"], signdate, "signemail", remoteip, useragent)
             asm3.media.create_log(dbo, "service", formid, "ES02", _("Document signed", l))
