@@ -269,6 +269,10 @@ $(function() {
         vouchertype_change: function() {
             let dc = common.get_field(controller.vouchertypes, $("#type").select("value"), "DEFAULTCOST");
             $("#amount").currency("value", dc);
+            let ed = common.get_field(controller.vouchertypes, $("#type").select("value"), "EXPIRATIONDAYS");
+            if (ed && $("#issued").date("getDate")) {
+                $("#expires").date("setDate", common.add_days($("#issued").date("getDate"), ed));
+            }
         },
 
         name: "vouchers",
