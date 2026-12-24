@@ -849,14 +849,17 @@ $.fn.select = asm_widget({
             t.selectmenu("menuWidget").css("height", "200px");
         }
         t.change(function() {
+            console.log("Changed!");
             let desc = t.find("option:selected").attr("data-description");
-            if (desc) {
-                $('<div class="seldesc"><small>' + desc + '</small></div>').insertAfter(t);
-            } else {
-                t.parent().parent().find(".seldesc").remove();
-
-            }
+            t.select("describe", desc);
         });
+    },
+
+    describe: function(t, desc) {
+        t.parent().parent().find(".seldesc").remove();
+        if (desc) {
+            $('<div class="seldesc asm-smallertext">' + desc + '</div>').insertAfter(t);
+        }
     },
 
     disable: function(t) {
@@ -936,7 +939,7 @@ $.fn.select = asm_widget({
             }
             let desc = t.find("option:selected").attr("data-description");
             if (desc) {
-                $('<div class="seldesc"><small>' + desc + '</small></div>').insertAfter(t);
+                t.select("describe", desc);
             }
         }
         else {

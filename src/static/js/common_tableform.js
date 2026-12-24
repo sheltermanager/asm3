@@ -839,7 +839,7 @@ const tableform = {
             if (v.options && v.options.rows) {
                 let opts = "";
                 if (v.options.prepend) { opts = v.options.prepend; }
-                opts += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield);
+                opts += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield, v.options.descfield);
                 $("#" + v.post_field).html(opts);
             }
         });
@@ -967,7 +967,7 @@ const tableform = {
             if (v.options && v.options.rows) {
                 let opts = "";
                 if (v.options.prepend) { opts = v.options.prepend; }
-                opts += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield);
+                opts += html.list_to_options(v.options.rows, v.options.valuefield, v.options.displayfield, v.options.descfield);
                 $("#" + v.post_field).html(opts);
             }
         });
