@@ -975,7 +975,15 @@ def date_diff_cutoffs(dbo: Database) -> str:
 
 def dbv(dbo: Database, v: int = -1) -> Any:
     if v == -1:
-        return cint(dbo, "DBV", 2870)
+        # Bypass the config cache. A stale DBV can cause database updates to be replayed or skipped.
+        # Check the key as get_map would, since some databases ignore case when comparing strings.
+        value = 2870
+        for r in dbo.query("SELECT ItemName, ItemValue FROM configuration WHERE ItemName = ? ORDER BY ItemName", ["DBV"]):
+            if r.itemname == "DBV": value = r.itemvalue
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return 0
     else:
         cset_db(dbo, "DBV", str(v))
 
