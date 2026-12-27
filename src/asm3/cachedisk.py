@@ -11,11 +11,12 @@ import hashlib
 import os
 import pickle
 import re
+import stat
 import threading
 import time
 
 from asm3.sitedefs import DISK_CACHE
-from asm3.typehints import Any, Tuple
+from asm3.typehints import Any
 
 def _sanitise_path(path: str) -> str:
     """
@@ -49,26 +50,24 @@ def _lwpickle(fname: str, o: Any) -> None:
     try:
         with open(tmpname, "xb") as fd:
             pickle.dump(o, fd)
+        _match_folder_owner(tmpname)
         os.replace(tmpname, fname)
     finally:
         if os.path.exists(tmpname): os.unlink(tmpname)
-    _match_folder_owner(fname)
-
-def _get_owner(path: str) -> Tuple[int, int]:
-    """ Returns the user and group id that own path """
-    st = os.lstat(path)
-    return st.st_uid, st.st_gid
 
 def _match_folder_owner(path: str) -> None:
     """
     cron.py is often run as root, while the web application runs as another user.
     If we are root and path belongs to root, give it to the owner of the folder
     that contains it so that the web application can still write to the cache.
+    Symlinks and files with more than one hard link are left alone, because they
+    can lead to something outside the cache.
     """
     if os.geteuid() != 0: return
-    uid, gid = _get_owner(os.path.dirname(path))
-    if uid != 0 and _get_owner(path)[0] == 0:
-        os.lchown(path, uid, gid)
+    folder = os.stat(os.path.dirname(path)) # follow symlinks, as DISK_CACHE can be one
+    st = os.lstat(path)
+    if folder.st_uid != 0 and st.st_uid == 0 and (stat.S_ISDIR(st.st_mode) or (stat.S_ISREG(st.st_mode) and st.st_nlink == 1)):
+        os.lchown(path, folder.st_uid, folder.st_gid)
 
 def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     """
