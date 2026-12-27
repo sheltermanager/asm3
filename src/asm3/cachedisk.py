@@ -41,11 +41,17 @@ def _lrunpickle(fname: str) -> None:
             return pickle.load(fd)
 
 def _lwpickle(fname: str, o: Any) -> None:
-    """ Pickles and writes o to fname, using flock to lock the file """
-    with threadlock:
-        with open(fname, "wb") as fd:
-            fcntl.flock(fd, fcntl.LOCK_EX)
+    """
+    Pickles o to a temporary file, then moves it to fname. This way, nothing can read
+    half an entry, and we can replace an entry that was written by another user.
+    """
+    tmpname = "%s.%s" % (fname, os.urandom(8).hex())
+    try:
+        with open(tmpname, "xb") as fd:
             pickle.dump(o, fd)
+        os.replace(tmpname, fname)
+    finally:
+        if os.path.exists(tmpname): os.unlink(tmpname)
     _match_folder_owner(fname)
 
 def _get_owner(path: str) -> Tuple[int, int]:

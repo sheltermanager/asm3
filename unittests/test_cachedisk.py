@@ -35,6 +35,20 @@ class TestCacheDisk(unittest.TestCase):
         self.assertEqual("value", asm3.cachedisk.get("key", "testdb"))
         return changed
 
+    def test_failed_write_keeps_entry(self):
+        asm3.cachedisk.put("key", "testdb", "value", 60)
+        asm3.cachedisk.put("key", "testdb", lambda: "can't be pickled", 60)
+        self.assertEqual("value", asm3.cachedisk.get("key", "testdb"))
+        self.assertEqual(1, len(os.listdir(self.dbdir)))
+
+    @unittest.skipIf(os.geteuid() == 0, "root can write to every file")
+    def test_replaces_entry_without_write_permission(self):
+        """ An entry of another user is one that we can read, but can't write to """
+        asm3.cachedisk.put("key", "testdb", "old", 60)
+        os.chmod(asm3.cachedisk._getfilename("key", "testdb"), 0o444)
+        asm3.cachedisk.put("key", "testdb", "new", 60)
+        self.assertEqual("new", asm3.cachedisk.get("key", "testdb"))
+
     def test_root_gives_entries_to_cache_owner(self):
         fname = asm3.cachedisk._getfilename("key", "testdb")
         self.assertEqual({ self.dbdir: WEB_USER, fname: WEB_USER }, self.put_as(0, WEB_USER))
