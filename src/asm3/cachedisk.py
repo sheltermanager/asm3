@@ -15,7 +15,7 @@ import threading
 import time
 
 from asm3.sitedefs import DISK_CACHE
-from asm3.typehints import Any
+from asm3.typehints import Any, Tuple
 
 def _sanitise_path(path: str) -> str:
     """
@@ -46,6 +46,23 @@ def _lwpickle(fname: str, o: Any) -> None:
         with open(fname, "wb") as fd:
             fcntl.flock(fd, fcntl.LOCK_EX)
             pickle.dump(o, fd)
+    _match_folder_owner(fname)
+
+def _get_owner(path: str) -> Tuple[int, int]:
+    """ Returns the user and group id that own path """
+    st = os.lstat(path)
+    return st.st_uid, st.st_gid
+
+def _match_folder_owner(path: str) -> None:
+    """
+    cron.py is often run as root, while the web application runs as another user.
+    If we are root and path belongs to root, give it to the owner of the folder
+    that contains it so that the web application can still write to the cache.
+    """
+    if os.geteuid() != 0: return
+    uid, gid = _get_owner(os.path.dirname(path))
+    if uid != 0 and _get_owner(path)[0] == 0:
+        os.lchown(path, uid, gid)
 
 def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     """
@@ -67,8 +84,9 @@ def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     if path != "":
         path = _sanitise_path(path)
         path = os.path.join(DISK_CACHE, path)
-        if mkpath and not os.path.exists(path):
-            os.mkdir(path)
+        if mkpath:
+            if not os.path.exists(path): os.mkdir(path)
+            _match_folder_owner(path)
     else:
         path = DISK_CACHE
     fname = os.path.join(path, key)

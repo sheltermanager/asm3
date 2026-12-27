@@ -11,6 +11,7 @@ import unittests.test_animalcontrol
 import unittests.test_animalname
 import unittests.test_animal
 import unittests.test_automail
+import unittests.test_cachedisk
 import unittests.test_checkmicrochip
 import unittests.test_clinic
 import unittests.test_csvimport
@@ -85,6 +86,7 @@ fullsuite = [
     lt(unittests.test_animalname),
     lt(unittests.test_animal),
     lt(unittests.test_automail),
+    lt(unittests.test_cachedisk),
     lt(unittests.test_checkmicrochip),
     lt(unittests.test_clinic),
     lt(unittests.test_csvimport),
