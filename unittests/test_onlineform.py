@@ -2,6 +2,7 @@
 import unittest
 from unittests import base
 
+import asm3.animal
 import asm3.onlineform
 import asm3.utils
 
@@ -65,6 +66,50 @@ class TestOnlineForm(unittest.TestCase):
 
     def test_get_onlineform_html(self):
         self.assertNotEqual("", asm3.onlineform.get_onlineform_html(base.get_dbo(), self.nformid))
+
+    def _insert_flagged_animal(self, name, flags):
+        data = {
+            "animalname": name,
+            "estimatedage": "1",
+            "animaltype": "1",
+            "entryreason": "1",
+            "species": "1"
+        }
+        animalid, _ = asm3.animal.insert_animal_from_form(base.get_dbo(), asm3.utils.PostedData(data, "en"), "test")
+        asm3.animal.update_flags(base.get_dbo(), "test", animalid, flags)
+        base.get_dbo().update("animal", animalid, { "Archived": 0, "Adoptable": 1, "ActiveMovementType": 2 })
+        self.addCleanup(asm3.animal.delete_animal, base.get_dbo(), "test", animalid)
+
+    def test_animal_fields_filter_by_flag(self):
+        dbo = base.get_dbo()
+        self._insert_flagged_animal("FlagMatch", ["Free Range", "Long Term"])
+        self._insert_flagged_animal("FlagPartial", ["Long Term Foster"])
+        self._insert_flagged_animal("FlagNone", [])
+        for fieldtype in ( asm3.onlineform.FIELDTYPE_SHELTERANIMAL, asm3.onlineform.FIELDTYPE_ADOPTABLEANIMAL, 
+            asm3.onlineform.FIELDTYPE_FOSTERANIMAL ):
+            for animalflag, expected in ( ("Long Term", ["FlagMatch"]), ("", ["FlagMatch", "FlagPartial", "FlagNone"]) ):
+                data = {
+                    "formid":       str(self.nformid),
+                    "formfieldid":  str(self.nfieldid),
+                    "fieldname":    "testfield",
+                    "fieldtype":    str(fieldtype),
+                    "label":        "Test Field",
+                    "displayindex": "1",
+                    "animalflag":   animalflag
+                }
+                asm3.onlineform.update_onlineformfield_from_form(dbo, "test", asm3.utils.PostedData(data, "en"))
+                for render in ( asm3.onlineform._get_onlineform_html_bootstrap, asm3.onlineform._get_onlineform_html_legacy ):
+                    with self.subTest(fieldtype=fieldtype, animalflag=animalflag, render=render.__name__):
+                        h = render(dbo, self.nformid)
+                        found = [ x for x in ("FlagMatch", "FlagPartial", "FlagNone") if f'value="{x}::' in h ]
+                        self.assertEqual(expected, found)
+
+    def test_clone_onlineform_keeps_animalflag(self):
+        dbo = base.get_dbo()
+        dbo.update("onlineformfield", self.nfieldid, { "AnimalFlag": "Long Term" })
+        cloneid = asm3.onlineform.clone_onlineform(dbo, "test", self.nformid)
+        self.addCleanup(asm3.onlineform.delete_onlineform, dbo, "test", cloneid)
+        self.assertEqual("Long Term", asm3.onlineform.get_onlineformfields(dbo, cloneid)[0].ANIMALFLAG)
 
     def test_get_onlineform_json(self):
         self.assertNotEqual("", asm3.onlineform.get_onlineform_json(base.get_dbo(), self.nformid))
