@@ -168,7 +168,8 @@ $.fn.animalchoosermulti = asm_widget({
         let rows = [];
         let self = this;
         $.each(t.val().split(","), function(i, v) {
-            rows.push(self.get_row(t, v));
+            let row = self.get_row(t, v);
+            if (row) { rows.push(row); }
         });
         return rows;
     },
@@ -200,15 +201,14 @@ $.fn.animalchoosermulti = asm_widget({
      * element value and puts links in the display area
      */
     select: function(t) {
-        let self = this, o = t.data("o"), selval = [];
-        o.display.html("");
+        let self = this, o = t.data("o"), selval = [], disphtml = "";
         o.results.find(":checked").each(function() {
             let aid = $(this).attr("data"), rec = self.get_row(t, aid);
             selval.push(aid);
             let disp = "<a class=\"asm-embed-name\" href=\"animal?id=" + rec.ID + "\">" + rec.CODE + " - " + rec.ANIMALNAME + "</a>";
-            o.display.append(disp);
-            o.display.append("<br />");
+            disphtml += disp + "<br>";
         });
+        o.display.html(disphtml);
         t.val(selval.join(","));
         t.trigger("change", [ t.val() ]);
         common.inject_target();

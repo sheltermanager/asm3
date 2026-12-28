@@ -238,7 +238,6 @@ $(function() {
                 $("#payment #paymentlines .adoptionfeerow").remove();
                 $("#payment").payments("update_totals");
                 $("#insurancetable tr").remove();
-                $("").html("");
 
                 let disable = false;
                 let fosters = [];
@@ -286,7 +285,7 @@ $(function() {
                     if ( ( controller.mode == "adopt" || controller.mode == "reclaim") && !config.bool("DontShowAdoptionFee") && a.FEE ) {
                         adoptionfees[a.ID] = a.FEE;
                         adoptionfeeinfo.push(a.SHELTERCODE + " " + a.ANIMALNAME + " " + format.currency(a.FEE));
-                        $($(".ui-accordion")[2]).find("button").click();
+                        $("#payment").payments("add_payment"); // add a new payment line
                         let newrow = $("#paymentlines").find("tr").last();
                         newrow.attr("data-animalid", a.ID); // Mark row with animal id
                         newrow.addClass("adoptionfeerow"); // Mark row as an adoption fee row
