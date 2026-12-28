@@ -19,10 +19,11 @@ class TestCacheDisk(unittest.TestCase):
         self.addCleanup(p.stop)
         self.addCleanup(shutil.rmtree, self.cachedir)
 
-    def put_as(self, euid, cacheowner):
+    def put_as(self, euid, cacheowner, chownerror=None):
         """
         Puts a value in the cache as user euid, where the cache folder is owned by cacheowner.
         Everything else belongs to euid. The owners are fakes that are kept by inode.
+        If chownerror is given, changing an owner raises it.
         Returns a dictionary of the paths that had their owner changed.
         """
         stat, lstat = os.stat, os.lstat
@@ -35,6 +36,7 @@ class TestCacheDisk(unittest.TestCase):
                 return os.stat_result(st)
             return f
         def lchown(path, uid, gid):
+            if chownerror is not None: raise chownerror
             owners[lstat(path).st_ino] = changed[lstat(path).st_ino] = (uid, gid)
         with mock.patch("asm3.cachedisk.os.geteuid", return_value=euid), \
             mock.patch("asm3.cachedisk.os.lchown", side_effect=lchown), \
@@ -70,6 +72,10 @@ class TestCacheDisk(unittest.TestCase):
 
     def test_root_keeps_entries_in_root_cache(self):
         self.assertEqual({}, self.put_as(0, ROOT))
+
+    def test_root_saves_entry_if_owner_cannot_be_changed(self):
+        self.assertEqual({}, self.put_as(0, WEB_USER, PermissionError("Operation not permitted")))
+        self.assertEqual("value", asm3.cachedisk.get("key", "testdb"))
 
     def test_root_follows_symlink_to_cache(self):
         link = self.cachedir + ".link"

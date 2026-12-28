@@ -67,7 +67,10 @@ def _match_folder_owner(path: str) -> None:
     folder = os.stat(os.path.dirname(path)) # follow symlinks, as DISK_CACHE can be one
     st = os.lstat(path)
     if folder.st_uid != 0 and st.st_uid == 0 and (stat.S_ISDIR(st.st_mode) or (stat.S_ISREG(st.st_mode) and st.st_nlink == 1)):
-        os.lchown(path, folder.st_uid, folder.st_gid)
+        try:
+            os.lchown(path, folder.st_uid, folder.st_gid)
+        except OSError as err: # eg: root without CAP_CHOWN in a container, still save the entry
+            asm3.al.error("%s: %s" % (path, err), "cachedisk._match_folder_owner")
 
 def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     """
