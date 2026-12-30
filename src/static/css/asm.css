@@ -1094,6 +1094,26 @@ select:disabled, input:disabled, textarea:disabled {
     font-weight: bold;
 }
 
+.asm-locationtimeline-link { margin-inline-start: 4px; }
+.asm-locationtimeline { list-style: none; margin: 0; padding: 0; }
+.asm-locationtimeline-item { display: flex; align-items: flex-start; position: relative; padding: 8px 0; }
+.asm-locationtimeline-item:not(:last-child)::before {
+    content: ""; position: absolute; top: 30px; bottom: -6px; inset-inline-start: 12px; border-inline-start: 2px solid #ccc;
+}
+.asm-locationtimeline-icon {
+    flex: none; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%;
+    border: 2px solid #6a9fb5; background: #fff; display: flex; align-items: center; justify-content: center;
+}
+.asm-locationtimeline-movement .asm-locationtimeline-icon { border-color: #e0a030; }
+.asm-locationtimeline-current .asm-locationtimeline-icon { border-color: #3a9a4a; box-shadow: 0 0 0 3px rgba(58, 154, 74, 0.25); }
+.asm-locationtimeline-final .asm-locationtimeline-icon { border-color: #777; }
+.asm-locationtimeline-death .asm-locationtimeline-icon { border-color: #c33; }
+.asm-locationtimeline-body { flex: 1; padding: 3px 10px 0 10px; }
+.asm-locationtimeline-dates { margin-top: 3px; opacity: 0.8; }
+.asm-locationtimeline-time { font-size: 85%; opacity: 0.7; }
+.asm-locationtimeline-estimate { font-size: 85%; font-style: italic; opacity: 0.7; }
+.asm-locationtimeline-duration { flex: none; padding-top: 3px; text-align: end; white-space: nowrap; }
+
 .asm-redbutton {
     background: red !important;
     font-weight: bold !important;

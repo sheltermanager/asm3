@@ -4190,6 +4190,173 @@ def insert_animallocation(dbo: Database, username: str, animalid: int, animalnam
         asm3.log.add_log(dbo, username, asm3.log.ANIMAL, animalid, asm3.configuration.location_change_log_type(dbo), msg)
     return alid
 
+def _timeline_datetime(d) -> datetime:
+    """ Normalises a date or datetime from the database to a datetime """
+    if d is None or isinstance(d, datetime): return d
+    return datetime(d.year, d.month, d.day)
+
+def _timeline_location_changes(dbo: Database, a: ResultRow) -> Tuple[Tuple, List]:
+    """
+    Returns the internal location an animal started in and the list of later changes.
+    Each location is a tuple of (locationid, unit, estimated).
+    Rows generated for movements and death are ignored as those come from their source tables.
+    """
+    rows = dbo.query("SELECT ID, Date, FromLocationID, FromUnit, ToLocationID, ToUnit FROM animallocation " \
+        "WHERE AnimalID = ? AND (MovementID = 0 OR MovementID Is Null) AND (IsDeath = 0 OR IsDeath Is Null) " \
+        "AND ToLocationID > 0 ORDER BY Date, ID", [a.ID])
+    unit = asm3.utils.nulltostr
+    if len(rows) == 0:
+        return ( (a.SHELTERLOCATION, unit(a.SHELTERLOCATIONUNIT), True), [] )
+    first = rows[0]
+    if first.FROMLOCATIONID == 0:
+        start = (first.TOLOCATIONID, unit(first.TOUNIT), False)
+        rows = rows[1:]
+    else:
+        # The intake location was never recorded, assume the earliest one we know of
+        start = (first.FROMLOCATIONID, unit(first.FROMUNIT), True)
+    changes = [ (_timeline_datetime(r.DATE), (r.TOLOCATIONID, unit(r.TOUNIT), False)) for r in rows ]
+    return (start, changes)
+
+def _timeline_movements(dbo: Database, animalid: int) -> List:
+    """ Returns the movements of an animal that have started, oldest first """
+    today = dbo.today()
+    rows = dbo.query("SELECT m.ID, m.MovementType, m.MovementDate, m.ReturnDate, m.IsTrial, m.IsPermanentFoster, " \
+        "m.OwnerID, o.OwnerName, o.SiteID AS OwnerSiteID " \
+        "FROM adoption m LEFT OUTER JOIN owner o ON o.ID = m.OwnerID " \
+        "WHERE m.AnimalID = ? AND m.MovementType > 0 AND m.MovementDate Is Not Null", [animalid])
+    movements = []
+    for r in rows:
+        r.MOVEMENTDATE = _timeline_datetime(r.MOVEMENTDATE)
+        r.RETURNDATE = _timeline_datetime(r.RETURNDATE)
+        if remove_time(r.MOVEMENTDATE) > today: continue
+        if r.RETURNDATE is not None and remove_time(r.RETURNDATE) > today: r.RETURNDATE = None
+        movements.append(r)
+    # On the same day, returned movements come before the open one
+    movements.sort(key=lambda m: (m.MOVEMENTDATE, m.RETURNDATE is None, m.RETURNDATE or m.MOVEMENTDATE, m.ID))
+    return movements
+
+def _timeline_movement_name(names: dict, m: ResultRow, speciesid: int) -> str:
+    """ Returns the display name for a movement, including its modifiers """
+    typeid = m.MOVEMENTTYPE
+    if typeid == asm3.movement.RELEASED and speciesid in (1, 2): typeid = asm3.movement.TNR_TEXT
+    elif typeid == asm3.movement.FOSTER and m.ISPERMANENTFOSTER == 1: typeid = asm3.movement.PERMANENT_FOSTER_TEXT
+    elif typeid == asm3.movement.ADOPTION and m.ISTRIAL == 1: typeid = asm3.movement.TRIAL_ADOPTION_TEXT
+    return names.get(typeid, names.get(m.MOVEMENTTYPE, ""))
+
+def _timeline_is_final_exit(m: ResultRow) -> bool:
+    """ True if an open movement means the animal has permanently left care """
+    if m.RETURNDATE is not None or m.ISTRIAL == 1: return False
+    return m.MOVEMENTTYPE not in (asm3.movement.FOSTER, asm3.movement.RETAILER)
+
+def get_location_timeline(dbo: Database, a: ResultRow) -> List:
+    """
+    Builds a chronological timeline of where an animal has been from its entry date
+    until now or its final exit. Internal locations come from animallocation and
+    time away from the shelter (including foster) comes from the adoption table.
+    a: The animal row from get_animal
+    Returns a list of dicts with TYPE (location, movement, death), STARTDATE, ENDDATE,
+    DAYS, DURATION, SHOWDAYS, NAME, UNIT, DETAIL, OWNERID, OWNERNAME, OWNERSITEID, ESTIMATED, CURRENT and FINAL.
+    """
+    l = dbo.locale
+    entry = _timeline_datetime(a.DATEBROUGHTIN)
+    if entry is None:
+        asm3.al.warn("animal %s has no entry date, cannot build location timeline" % a.ID, "animal.get_location_timeline", dbo)
+        return []
+    death = _timeline_datetime(a.DECEASEDDATE)
+    now = dbo.now()
+    cutoffs = asm3.configuration.date_diff_cutoffs(dbo)
+    locations = { r.ID: r.LOCATIONNAME for r in asm3.lookups.get_internal_locations(dbo) }
+    movementnames = { r.ID: r.MOVEMENTTYPE for r in asm3.lookups.get_movement_types(dbo) }
+    location, changes = _timeline_location_changes(dbo, a)
+    movements = _timeline_movements(dbo, a.ID)
+    timeline = []
+    state = { "cursor": entry, "location": location }
+
+    def add(kind, start, end, name, **extra):
+        item = { "TYPE": kind, "STARTDATE": start, "ENDDATE": end, "NAME": name, "UNIT": "", "DETAIL": "",
+            "OWNERID": 0, "OWNERNAME": "", "OWNERSITEID": 0, "ESTIMATED": False, "CURRENT": False, "FINAL": False }
+        item.update(extra)
+        timeline.append(item)
+
+    def add_location(end, current=False):
+        start = state["cursor"]
+        if end is not None and end <= start: return
+        locid, unit, estimated = state["location"]
+        prev = timeline[-1] if len(timeline) > 0 else None
+        if prev is not None and prev["TYPE"] == "location" and prev["LOCATIONID"] == locid and prev["UNIT"] == unit:
+            prev["ENDDATE"] = end
+            prev["CURRENT"] = current
+            return
+        add("location", start, end, locations.get(locid) or _("Unknown", l), LOCATIONID=locid, UNIT=unit, ESTIMATED=estimated, CURRENT=current)
+
+    def stay_until(limit):
+        """ Adds the internal locations occupied up to limit """
+        while len(changes) > 0:
+            changedate, newlocation = changes[0]
+            if limit is not None and remove_time(changedate) > remove_time(limit): break
+            changes.pop(0)
+            if newlocation[:2] == state["location"][:2]: continue
+            changedate = max(changedate, state["cursor"])
+            add_location(changedate)
+            state["cursor"] = changedate
+            state["location"] = newlocation
+        if limit is None:
+            actual = (a.SHELTERLOCATION, asm3.utils.nulltostr(a.SHELTERLOCATIONUNIT))
+            if actual[0] and actual != state["location"][:2]:
+                asm3.al.warn("location history for animal %s ends at %s but current location is %s" % (a.ID, state["location"][:2], actual), "animal.get_location_timeline", dbo)
+                state["location"] = (actual[0], actual[1], True)
+            add_location(None, current=True)
+        else:
+            add_location(limit)
+
+    def add_death():
+        detail = _("Died off shelter", l) if a.DIEDOFFSHELTER == 1 else asm3.utils.nulltostr(a.PTSREASONNAME)
+        add("death", death, None, _("Deceased", l), DETAIL=detail, FINAL=True)
+
+    finished = False
+    for i, m in enumerate(movements):
+        if death is not None and remove_time(m.MOVEMENTDATE) > remove_time(death): break
+        start = max(m.MOVEMENTDATE, state["cursor"])
+        stay_until(start)
+        end = m.RETURNDATE
+        if end is None and i + 1 < len(movements): end = movements[i + 1].MOVEMENTDATE
+        final = end is None and _timeline_is_final_exit(m)
+        diedduring = not final and death is not None and (end is None or remove_time(death) < remove_time(end))
+        if diedduring: end = death
+        if end is not None: end = max(end, start)
+        add("movement", start, end, _timeline_movement_name(movementnames, m, a.SPECIESID),
+            MOVEMENTTYPE=m.MOVEMENTTYPE, OWNERID=m.OWNERID or 0, OWNERNAME=asm3.utils.nulltostr(m.OWNERNAME),
+            OWNERSITEID=m.OWNERSITEID or 0, CURRENT=(end is None and not final), FINAL=final)
+        if end is None or diedduring:
+            if diedduring: add_death()
+            finished = True
+            break
+        # Internal moves recorded while away only decide where the animal returns to
+        while len(changes) > 0 and remove_time(changes[0][0]) < remove_time(end):
+            state["location"] = changes.pop(0)[1]
+        # The first internal move on the day of return is where the animal came back to
+        if len(changes) > 0 and remove_time(changes[0][0]) == remove_time(end):
+            state["location"] = changes.pop(0)[1]
+        state["cursor"] = end
+
+    if not finished:
+        if death is not None:
+            stay_until(max(death, state["cursor"]))
+            add_death()
+        else:
+            stay_until(None)
+
+    for item in timeline:
+        item["DAYS"], item["DURATION"], item["SHOWDAYS"] = None, "", False
+        if item["FINAL"]: continue
+        days = max(0, ((item["ENDDATE"] or now).date() - item["STARTDATE"].date()).days)
+        item["DAYS"] = days
+        item["DURATION"] = format_diff(l, days, cutoffs)
+        # Also show the exact number of days when the duration is given in weeks or more
+        item["SHOWDAYS"] = days >= asm3.utils.cint(cutoffs.split("|")[0])
+    asm3.al.debug("built location timeline with %d entries for animal %s" % (len(timeline), a.ID), "animal.get_location_timeline", dbo)
+    return timeline
+
 def insert_adoptable_status_log(dbo: Database, username: str, animalid: int, wasadoptable: int = 0, isadoptable: int = 0) -> None:
     """ Writes an entry to the log when an animal's adoptable status changes. """
     # If the option is on and the adoptable status has changed, log it

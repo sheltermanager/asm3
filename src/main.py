@@ -2041,6 +2041,25 @@ class animal(JSONEndpoint):
         self.check(asm3.users.CHANGE_MEDIA)
         asm3.animal.update_preferred_web_media_notes(o.dbo, o.user, o.post.integer("id"), o.post["comments"])
 
+    def post_locationtimeline(self, o):
+        self.check( (asm3.users.VIEW_ANIMAL, asm3.users.VIEW_MOVEMENT) )
+        dbo = o.dbo
+        a = asm3.animal.get_animal(dbo, o.post.integer("id"))
+        if a is None: self.notfound()
+        self.check_animal(a)
+        timeline = asm3.animal.get_location_timeline(dbo, a)
+        # Hide the names of people this user is not allowed to see
+        visibleids = set()
+        if self.checkb(asm3.users.VIEW_PERSON):
+            visible = asm3.person.reduce_find_results(dbo, o.user, timeline, idcol="OWNERID", sitecol="OWNERSITEID")
+            visibleids = set(t["OWNERID"] for t in visible)
+        for t in timeline:
+            if t["OWNERID"] not in visibleids:
+                t["OWNERID"], t["OWNERNAME"] = 0, ""
+        asm3.al.debug("got %d location timeline entries for animal %s" % (len(timeline), a.ID), "main.animal.post_locationtimeline", dbo)
+        self.content_type("application/json")
+        return asm3.utils.json(timeline)
+
 class animal_boarding(JSONEndpoint):
     url = "animal_boarding"
     js_module = "boarding"
