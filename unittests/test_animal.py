@@ -171,6 +171,83 @@ class TestAnimal(unittest.TestCase):
         print_animallocation_rows("Remove deceased date (1)", animallocationrows)
         self.assertEqual(1, len(animallocationrows))
 
+    def _timeline(self):
+        dbo = base.get_dbo()
+        return asm3.animal.get_location_timeline(dbo, asm3.animal.get_animal(dbo, self.nid))
+
+    def _timeline_move(self, date, fromid, toid):
+        dbo = base.get_dbo()
+        asm3.animal.insert_animallocation(dbo, "test", self.nid, "Testio", self.code, fromid, "Unit 1", toid, "Unit 1", date=date)
+        dbo.execute("UPDATE animal SET ShelterLocation = ? WHERE ID = ?", [toid, self.nid])
+
+    def _timeline_movement(self, mtype, date, returndate=None):
+        dbo = base.get_dbo()
+        mid = dbo.insert("adoption", { "AdoptionNumber": "T" + date.strftime("%Y%m%d"), "AnimalID": self.nid, "OwnerID": 0, "MovementType": mtype,
+            "MovementDate": date, "ReturnDate": returndate, "ReturnedReasonID": 0, "IsTrial": 0, "IsPermanentFoster": 0 }, "test")
+        asm3.animal.update_animal_status(dbo, self.nid)
+        return mid
+
+    def test_location_timeline_current(self):
+        t = self._timeline()
+        self.assertEqual(1, len(t))
+        self.assertEqual("location", t[0]["TYPE"])
+        self.assertEqual(self.lid, t[0]["LOCATIONID"])
+        self.assertEqual("Unit 1", t[0]["UNIT"])
+        self.assertTrue(t[0]["CURRENT"])
+        self.assertFalse(t[0]["ESTIMATED"])
+        self.assertIsNone(t[0]["ENDDATE"])
+
+    def test_location_timeline_foster_and_exit(self):
+        d = datetime.datetime
+        self._timeline_move(d(2025, 1, 11, 10, 30), self.lid, self.lid2)
+        self._timeline_movement(asm3.movement.FOSTER, d(2025, 1, 21), d(2025, 2, 20))
+        self._timeline_movement(asm3.movement.ADOPTION, d(2025, 3, 2), d(2025, 3, 12))
+        self._timeline_movement(asm3.movement.ADOPTION, d(2025, 3, 22))
+        # Repeated rebuilds of the generated exit/return rows must not affect the timeline
+        for i in range(3):
+            asm3.animal.update_animallocation(base.get_dbo(), self.nid, "test")
+            t = self._timeline()
+            self.assertEqual(["location", "location", "movement", "location", "movement", "location", "movement"], [e["TYPE"] for e in t])
+            self.assertEqual([10, 10, 30, 10, 10, 10, None], [e["DAYS"] for e in t])
+            self.assertEqual(self.lid2, t[3]["LOCATIONID"])
+            self.assertTrue(t[6]["FINAL"])
+            self.assertFalse(t[6]["CURRENT"])
+
+    def test_location_timeline_same_day_return(self):
+        d = datetime.datetime
+        self._timeline_movement(asm3.movement.FOSTER, d(2025, 1, 21), d(2025, 2, 20))
+        self._timeline_move(d(2025, 2, 20, 14, 0), self.lid, self.lid2)
+        t = self._timeline()
+        self.assertEqual(["location", "movement", "location"], [e["TYPE"] for e in t])
+        self.assertEqual(self.lid2, t[2]["LOCATIONID"])
+
+    def test_location_timeline_open_foster_and_death(self):
+        dbo = base.get_dbo()
+        d = datetime.datetime
+        self._timeline_movement(asm3.movement.FOSTER, d(2025, 1, 21))
+        t = self._timeline()
+        self.assertEqual("movement", t[-1]["TYPE"])
+        self.assertTrue(t[-1]["CURRENT"])
+        self.assertFalse(t[-1]["FINAL"])
+        dbo.update("animal", self.nid, { "DeceasedDate": d(2025, 1, 31) }, "test")
+        t = self._timeline()
+        self.assertEqual(["location", "movement", "death"], [e["TYPE"] for e in t])
+        self.assertEqual(10, t[1]["DAYS"])
+        self.assertTrue(t[2]["FINAL"])
+
+    def test_location_timeline_missing_history(self):
+        dbo = base.get_dbo()
+        dbo.execute("DELETE FROM animallocation WHERE AnimalID = ?", [self.nid])
+        t = self._timeline()
+        self.assertEqual(1, len(t))
+        self.assertTrue(t[0]["ESTIMATED"])
+        self.assertEqual(self.lid, t[0]["LOCATIONID"])
+        self._timeline_move(datetime.datetime(2025, 1, 11), self.lid2, self.lid)
+        t = self._timeline()
+        self.assertEqual(self.lid2, t[0]["LOCATIONID"])
+        self.assertTrue(t[0]["ESTIMATED"])
+        self.assertFalse(t[1]["ESTIMATED"])
+
     def test_get_animal(self):
         self.assertIsNotNone(asm3.animal.get_animal(base.get_dbo(), self.nid))
 

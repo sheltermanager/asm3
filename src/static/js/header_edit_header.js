@@ -1,4 +1,4 @@
-/*global $, _, asm, common, config, format, header, html */
+/*global $, _, asm, common, config, format, header, html, log, tableform */
 /*global edit_header: true */
 
 var edit_header;
@@ -119,6 +119,11 @@ edit_header = {
         else {
             displaylocation = a.DISPLAYLOCATIONNAME;
         }
+        let locationtimeline = "";
+        if (a.NONSHELTERANIMAL != 1 && !config.bool("DisableMovements") && common.has_permission("vamv")) {
+            locationtimeline = ' <a href="#" class="asm-locationtimeline-link" data-animalid="' + a.ID + '" title="' + html.title(_("View Timeline")) + '">' +
+                html.icon("calendar") + '</a>';
+        }
         let animalcontrol = "";
         if (a.ANIMALCONTROLINCIDENTID) {
             animalcontrol = '<tr><td>' + _("Incident") + ':</td><td><b>' +
@@ -206,7 +211,7 @@ edit_header = {
             '<div class="col-sm">',
             '<table>',
             '<tr>',
-            '<td id="hloc">' + _("Location") + ':</td><td><b>' + displaylocation + '</b></td>',
+            '<td id="hloc">' + _("Location") + ':</td><td><b>' + displaylocation + '</b>' + locationtimeline + '</td>',
             '</tr>',
             mother,
             coordinator,
@@ -289,6 +294,75 @@ edit_header = {
         s += "</ul>";
         s += '<div id="asm-content">';
         return s;
+    },
+
+    /**
+     * Renders the entries of an animal location timeline.
+     * entries: The list returned by animal.get_location_timeline
+     */
+    location_timeline_html: function(entries) {
+        const icons = { "location": "location", "movement": "movement", "death": "death" };
+        const formatdate = function(d) {
+            let t = format.time(d, "%H:%M", true);
+            return format.date(d) + (t != "" ? ' <span class="asm-locationtimeline-time">' + t + '</span>' : "");
+        };
+        if (entries.length == 0) { return '<p>' + _("No data.") + '</p>'; }
+        let h = ['<ul class="asm-locationtimeline">'];
+        $.each(entries, function(i, e) {
+            let title = '<b>' + e.NAME + '</b>';
+            if (e.UNIT) { title += ' <span class="asm-search-locationunit" title="' + html.title(_("Unit")) + '">' + e.UNIT + '</span>'; }
+            let person = e.OWNERID ? html.person_link(e.OWNERID, e.OWNERNAME) : "";
+            if (person != "") { title += " " + html.icon("right") + " " + person; }
+            if (e.DETAIL) { title += " " + html.icon("right") + " " + e.DETAIL; }
+            if (e.ESTIMATED) { title += ' <span class="asm-locationtimeline-estimate">(' + _("Estimate") + ')</span>'; }
+            let dates = formatdate(e.STARTDATE);
+            let duration = "";
+            if (!e.FINAL) {
+                dates += " &ndash; " + (e.CURRENT ? _("Now") : formatdate(e.ENDDATE));
+                duration = e.DURATION;
+                if (e.SHOWDAYS) { duration += '<br /><span class="asm-locationtimeline-time">' + e.DAYS + ' ' + _("days") + '</span>'; }
+            }
+            let classes = "asm-locationtimeline-item asm-locationtimeline-" + e.TYPE +
+                (e.CURRENT ? " asm-locationtimeline-current" : "") + (e.FINAL ? " asm-locationtimeline-final" : "");
+            h.push('<li class="' + classes + '">');
+            h.push('<span class="asm-locationtimeline-icon">' + html.icon(icons[e.TYPE]) + '</span>');
+            h.push('<div class="asm-locationtimeline-body"><div>' + title + '</div><div class="asm-locationtimeline-dates">' + dates + '</div></div>');
+            h.push('<div class="asm-locationtimeline-duration">' + duration + '</div>');
+            h.push('</li>');
+        });
+        h.push('</ul>');
+        return h.join("\n");
+    },
+
+    /**
+     * Loads and shows a popup with the timeline of an animal's locations and movements.
+     */
+    show_location_timeline: async function(animalid) {
+        const selector = "#dialog-locationtimeline";
+        header.show_loading(_("Loading..."));
+        let entries;
+        try {
+            entries = JSON.parse(await common.ajax_post("animal", "mode=locationtimeline&id=" + animalid));
+        }
+        catch (err) {
+            log.error("failed loading location timeline for animal " + animalid, err);
+            return;
+        }
+        log.debug("showing " + entries.length + " location timeline entries for animal " + animalid);
+        common.widget_destroy(selector, "dialog");
+        $('<div id="dialog-locationtimeline" style="display: none"></div>')
+            .html(edit_header.location_timeline_html(entries))
+            .appendTo("body");
+        // Following a link navigates away, so close the popup
+        $(selector).on("click", "a", function(e) {
+            if (!e.ctrlKey) { $(selector).dialog("close"); }
+        });
+        tableform.show_okcancel_dialog(selector, _("Close"), {
+            title: _("Location") + " - " + _("Timeline"),
+            hidecancel: true,
+            width: Math.min(600, $(window).width() - 20),
+            maxHeight: $(window).height() - 40
+        });
     },
 
     /**
@@ -936,5 +1010,11 @@ edit_header = {
     }
 
 };
+
+// The animal header is rendered by many modules, so bind its timeline link once here
+$(document).on("click", ".asm-locationtimeline-link", function(e) {
+    e.preventDefault();
+    edit_header.show_location_timeline($(this).attr("data-animalid"));
+});
 
 });
