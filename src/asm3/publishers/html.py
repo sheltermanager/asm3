@@ -398,7 +398,7 @@ def get_lostanimal_view_template(dbo: Database) -> str:
 
 def get_foundanimal_view_template(dbo: Database) -> str:
     """ Returns a tuple of the header, body and footer for the foundanimalview template """
-    head, body, foot = asm3.template.get_html_template(dbo, "foundnimalview")
+    head, body, foot = asm3.template.get_html_template(dbo, "foundanimalview")
     # Something has gone wrong and we don't have a foundanimalview template in the DB, read it from the filesystem instead
     if head == "": head, body, foot = asm3.template.get_html_template_from_file(dbo, "foundanimalview")
     return ( head, body, foot )
