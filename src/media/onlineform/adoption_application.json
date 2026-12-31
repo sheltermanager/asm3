@@ -789,7 +789,7 @@
             "mandatory": false,
             "name": "contractagreement",
             "tooltip": "",
-            "label": "I have read the foregoing and certify that the answers I have given are complete, true and not misleading in any way. I am authorizing you to contact landlords, associations and veterinarians. You are also aware that we cannot guarantee the health and temperament of the animal.",
+            "label": "I have read the above and certify that my answers are complete, true and not misleading. I authorize you to contact landlords, associations and veterinarians. I understand you cannot guarantee the animal's health or temperament.",
             "type": "LOOKUP"
         }
     ],

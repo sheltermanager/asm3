@@ -1,7 +1,10 @@
 
+import os
+import re
 import unittest
 from unittests import base
 
+import asm3.dbms.mysql
 import asm3.onlineform
 import asm3.utils
 
@@ -122,6 +125,21 @@ class TestOnlineForm(unittest.TestCase):
 
     def test_create_waitinglist(self):
         asm3.onlineform.create_waitinglist(base.get_dbo(), "test", self.createcollationid)
+
+class TestDefaultOnlineForms(unittest.TestCase):
+    """ Checks the bundled form files, does not need the test database """
+
+    def test_label_length(self):
+        # onlineformfield.Label is a shorttext column, which is smallest on MySQL.
+        # Longer labels cause an error in strict mode and the field is not installed.
+        limit = int(re.search(r"\d+", asm3.dbms.mysql.DatabaseMySQL.type_shorttext).group())
+        path = base.get_dbo().installpath + "media/onlineform/"
+        forms = [ x for x in os.listdir(path) if x.endswith(".json") ]
+        self.assertNotEqual(0, len(forms))
+        for o in forms:
+            for f in asm3.utils.json_parse(asm3.utils.read_text_file(path + o))["fields"]:
+                with self.subTest(form=o, field=f["name"]):
+                    self.assertLessEqual(len(f["label"]), limit)
 
 
 
