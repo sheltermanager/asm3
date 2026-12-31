@@ -56,7 +56,7 @@ class Square(PaymentProcessor):
             "quick_pay": {
                 "name": item_description,
                 "price_money": {
-                    "amount": totalamount - totalvat,
+                    "amount": totalamount,
                     "currency": currency
                 },
                 "location_id": asm3.configuration.square_location_id(self.dbo)
