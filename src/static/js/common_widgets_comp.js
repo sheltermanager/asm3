@@ -108,8 +108,17 @@ $.fn.createpayment = asm_widget({
                 hide: dlgfx.add_hide,
                 buttons: b
         });
+        $("#pm-type").change(function() {
+            // Only recalculate when the tick changes, VATExclusive adds the tax to the amount each time
+            let isvat = common.get_field(t.data("o").donationtypes, $("#pm-type").select("value"), "ISVAT") == 1;
+            if ($("#pm-vat").is(":checked") != isvat) {
+                $("#pm-vat").prop("checked", isvat);
+                $("#pm-vat").change();
+            }
+        });
         $("#pm-vat").change(function() {
             if ($(this).is(":checked")) {
+                $("#pm-vatrate").val($("#pm-vatratechoice").val().split("|")[1]);
                 if (config.bool("VATExclusive")) {
                     $("#pm-vatamount").currency("value", common.tax_from_exclusive($("#pm-amount").currency("value"), $("#pm-vatrate").val()));
                     $("#pm-amount").currency("value", $("#pm-amount").currency("value") + $("#pm-vatamount").currency("value"));
@@ -150,7 +159,7 @@ $.fn.createpayment = asm_widget({
      * chosentype: The default payment type to choose (optional, AFDefaultDonationType if not given)
      * chosenmethod: The default payment method to choose (optional, AFDefaultPaymentMethod if not given)
      * amount:     The amount of the payment (integer money expected)
-     * vat:        (bool) whether we should have vat on or not
+     * vat:        (bool) whether we should have vat on or not (optional, chosen payment type ISVAT if not given)
      * vatrate:    The vat rate (optional, configured amount used if not set)
      * vatamount:  The vat amount
      * comments:   Any comments for the payment
@@ -168,12 +177,12 @@ $.fn.createpayment = asm_widget({
         $("#pm-method").select("removeRetiredOptions", "all");
         $("#pm-method").select("value", o.chosenmethod || config.integer("AFDefaultPaymentMethod")); 
         $("#pm-amount").currency("value", o.amount || 0);
-        $("#pm-vat").prop("checked", o.vat);
+        // Use the sales tax setting from the payment type if the caller did not specify it
+        $("#pm-vat").prop("checked", o.vat !== undefined ? o.vat : common.get_field(o.donationtypes, $("#pm-type").select("value"), "ISVAT") == 1);
         $("#pm-vatrate").val( o.vatrate || config.number("VATRate") );
         $("#pm-vatamount").currency("value", o.vatamount || 0);
         $("#pm-comments").html( o.comments );
         $("#pm-due").date("today");
-        $("#pm-vat").change();
         let vatrates = [];
         let defaulttaxrateval = "";
         $.each(o.taxrates, function(i, taxrate) {
@@ -188,8 +197,7 @@ $.fn.createpayment = asm_widget({
         if (defaulttaxrateval != "") {
             $("#pm-vatratechoice").val(defaulttaxrateval);
         }
-        $("#pm-vat").change();
-        $("#pm-vatratechoice").change();
+        $("#pm-vatratechoice").change(); // sets the rate and recalculates the tax once
         $("#dialog-payment").dialog("open");
     }
 });
