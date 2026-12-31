@@ -91,7 +91,8 @@ header = {
         67: ["search?q=entered", "asm-icon-animal", _("Recently entered")],
         68: ["incident_find_results?dispatchedaco=" + asm.user + "&filter=incomplete", "asm-icon-call", _("My Incidents")],
         69: ["onlineform_incoming", "asm-icon-forms", _("View Incoming Forms")],
-        70: ["onlineforms", "asm-icon-forms", _("Edit Online Forms")]
+        70: ["onlineforms", "asm-icon-forms", _("Edit Online Forms")],
+        71: ["voucher", "asm-icon-book", _("Voucher book")]
     },
 
     show_error: function(text, duration) {

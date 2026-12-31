@@ -23,6 +23,7 @@ import re
 #   sched - has a RescheduleDays column (testtype, vaccinationtype)
 #   acc - has an AccountID column (costtype, donationtype)
 #   cost - has a DefaultCost column (citationtype, costtype, donationtype, licencetype)
+#   expiry - has an ExpirationDays column (voucher)
 #   units - has Units column (internallocation)
 #   site - has SiteID column (internallocation)
 #   vat - has an IsVAT column (donationtype)
@@ -83,7 +84,7 @@ LOOKUP_TABLES = {
     "traptype":             (_("Equipment Loan Types"), "TrapTypeName", _("Type"), "TrapTypeDescription", "add del ret cost", ("ownertraploan.TrapTypeID",), ""),
     "vaccinationtype":  
         (_("Vaccination Types"), "VaccinationType", _("Type"), "VaccinationDescription", "add del ret cost sched", ("animalvaccination.VaccinationID",), "AFDefaultVaccinationType"),
-    "voucher":              (_("Voucher Types"), "VoucherName", _("Type"), "VoucherDescription", "add del ret cost", ("ownervoucher.VoucherID",), ""),
+    "voucher":              (_("Voucher Types"), "VoucherName", _("Type"), "VoucherDescription", "add del ret cost expiry", ("ownervoucher.VoucherID",), ""),
     "lkwaitinglistremoval": (_("Waiting List Removal"), "RemovalName", _("Type"), "", "add del", ("animalwaitinglist.WaitingListRemovalID",), ""),
     "lkworktype":           (_("Work Types"), "WorkType", _("Type"), "", "add del ret", ("ownerrota.WorkTypeID",), "")
 }
@@ -1346,6 +1347,7 @@ def upsert_lookup_from_form(dbo: Database, username: str, post: PostedData) -> i
         data["AccountID"] = accountid
     if "vat" in modifiers: data["IsVat"] = post.integer("vat")
     if "sched" in modifiers: data["RescheduleDays"] = post.integer("rescheduledays")
+    if "expiry" in modifiers: data["ExpirationDays"] = post.integer("expirationdays")
     if "taxrate" in modifiers: data["TaxRate"] = post.floating("taxrate")
 
     if lookup in ("lkownerflags", "lkanimalflags"):
