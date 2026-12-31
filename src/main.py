@@ -6734,6 +6734,7 @@ class onlineform(JSONEndpoint):
             "formname": formname,
             "formfields": asm3.utils.deduplicate_list(asm3.onlineform.FORM_FIELDS + addf),
             "species": asm3.lookups.get_species(dbo),
+            "flags": asm3.lookups.get_animal_flags(dbo, "|".join([ f.ANIMALFLAG for f in fields if f.ANIMALFLAG ])),
             "title": title
         }
 

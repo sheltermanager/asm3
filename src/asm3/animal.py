@@ -2522,7 +2522,7 @@ def get_animals_on_shelter_namecode(dbo: Database, remove_units: bool = False, r
     """
     locationfilter = ""
     if lf is not None: locationfilter = lf.clause(andprefix=True)
-    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, ActiveMovementType, DisplayLocation, " \
+    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, AdditionalFlags, ActiveMovementType, DisplayLocation, " \
         "CASE WHEN EXISTS(SELECT ItemValue FROM configuration WHERE ItemName Like 'UseShortShelterCodes' AND ItemValue = 'Yes') " \
         "THEN ShortCode ELSE ShelterCode END AS Code " \
         "FROM animal " \
@@ -2540,7 +2540,7 @@ def get_animals_on_foster_namecode(dbo: Database) -> Results:
     """
     Returns a resultset containing the ID, Name, Code of all foster animals.
     """
-    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, " \
+    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, AdditionalFlags, " \
         "CASE WHEN EXISTS(SELECT ItemValue FROM configuration WHERE ItemName Like 'UseShortShelterCodes' AND ItemValue = 'Yes') " \
         "THEN ShortCode ELSE ShelterCode END AS Code " \
         "FROM animal " \
@@ -2553,7 +2553,7 @@ def get_animals_adoptable_namecode(dbo: Database) -> Results:
     """
     Returns a resultset containing the ID, Name and Code of all adoptable animals.
     """
-    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, " \
+    rows = dbo.query("SELECT animal.ID, AnimalName, ShelterCode, ShortCode, SpeciesID, s.SpeciesName, AdditionalFlags, " \
         "CASE WHEN EXISTS(SELECT ItemValue FROM configuration WHERE ItemName Like 'UseShortShelterCodes' AND ItemValue = 'Yes') " \
         "THEN ShortCode ELSE ShelterCode END AS Code " \
         "FROM animal " \

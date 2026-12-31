@@ -1443,6 +1443,7 @@ def sql_structure(dbo: Database) -> str:
         fstr("Label"),
         flongstr("Lookups", True),
         fint("SpeciesID", True),
+        fstr("AnimalFlag", True),
         fstr("VisibleIf", True),
         flongstr("Tooltip", True),
         fint("ValidationRule", True)), False)

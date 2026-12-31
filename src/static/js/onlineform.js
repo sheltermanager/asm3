@@ -69,6 +69,7 @@ $(function() {
                     { json_field: "LOOKUPS", post_field: "lookups", label: _("Lookups"), type: "textarea" }, 
                     { json_field: "SPECIESID", post_field: "species", label: _("Species"), type: "select", options: {
                         valuefield: "ID", displayfield: "SPECIESNAME", rows: species } }, 
+                    { json_field: "ANIMALFLAG", post_field: "animalflag", label: _("Flag"), type: "select", options: "" },
                     { json_field: "TOOLTIP", post_field: "tooltip", label: _("Additional"), type: "textarea",
                         callout: _("Additional text to be shown with the label to help the user complete this form field") },
                     { json_field: "RAWMARKUP", post_field: "rawmarkup", label: _("Markup"), type: "htmleditor", width: 400, callout: _("F11 to toggle fullscreen"),
@@ -182,6 +183,12 @@ $(function() {
             else {
                 $("#speciesrow").fadeOut();
             }
+            if (ft == 4 || ft == 5 || ft == 21) {
+                $("#animalflagrow").fadeIn();
+            }
+            else {
+                $("#animalflagrow").fadeOut();
+            }
             if (ft == 9) {
                 $("#tooltiprow").fadeOut();
                 $("#rawmarkuprow").fadeIn();
@@ -220,6 +227,9 @@ $(function() {
             tableform.dialog_bind(this.dialog);
             tableform.buttons_bind(this.buttons);
             tableform.table_bind(this.table, this.buttons);
+
+            html.animal_flag_options(null, controller.flags, $("#animalflag"));
+            $("#animalflag").prepend('<option value="">' + _("(all)") + '</option>');
 
             // Stop users entering a space in the fieldname box
             $("#fieldname").keydown(function (e) {

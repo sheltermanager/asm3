@@ -153,6 +153,15 @@ def check_submission_limit(dbo: Database, formid: int) -> int:
     """ Returns how many days must elapse between form submissions with the same email address. If the value is 0 then there is no limit. """
     return dbo.query_int("SELECT EmailSubmissionLimitDays FROM onlineform FORM WHERE ID = ?", [formid])
 
+def animal_matches_field(f: ResultRow, a: ResultRow) -> bool:
+    """
+    Returns true if animal a should be offered by the shelter/adoptable/foster animal 
+    form field f, according to the species and flag chosen for the field.
+    """
+    if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: return False
+    if f.ANIMALFLAG and f.ANIMALFLAG not in asm3.utils.nulltostr(a.ADDITIONALFLAGS).split("|"): return False
+    return True
+
 def get_collationid(dbo: Database) -> int:
     """ Returns the next collation ID value for online forms. """
     return dbo.get_id_cache_pk("collationid", "SELECT MAX(CollationID) FROM onlineformincoming")
@@ -344,7 +353,7 @@ def _get_onlineform_html_bootstrap(dbo: Database, formid: int, completedocument:
                 shelteranimals = asm3.animal.get_animals_on_shelter_namecode(dbo)
                 shelteranimals = sorted(shelteranimals, key=lambda k: k["ANIMALNAME"])
             for a in shelteranimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
             h.append('<label class="form-label" for="%s">%s %s</label>' % ( fid, f.LABEL, requiredspan ))
@@ -355,7 +364,7 @@ def _get_onlineform_html_bootstrap(dbo: Database, formid: int, completedocument:
                 adoptableanimals = asm3.animal.get_animals_adoptable_namecode(dbo)
                 adoptableanimals = sorted(adoptableanimals, key=lambda k: k["ANIMALNAME"])
             for a in adoptableanimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
             h.append('<img class="asm-onlineform-thumbnail" ' \
@@ -368,7 +377,7 @@ def _get_onlineform_html_bootstrap(dbo: Database, formid: int, completedocument:
                 fosteranimals = asm3.animal.get_animals_on_foster_namecode(dbo)
                 fosteranimals = sorted(fosteranimals, key=lambda k: k["ANIMALNAME"])
             for a in fosteranimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
             h.append('<img class="asm-onlineform-thumbnail" ' \
@@ -621,7 +630,7 @@ def _get_onlineform_html_legacy(dbo: Database, formid: int, completedocument: bo
                 shelteranimals = asm3.animal.get_animals_on_shelter_namecode(dbo)
                 shelteranimals = sorted(shelteranimals, key=lambda k: k["ANIMALNAME"])
             for a in shelteranimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
         elif f.FIELDTYPE == FIELDTYPE_ADOPTABLEANIMAL:
@@ -631,7 +640,7 @@ def _get_onlineform_html_legacy(dbo: Database, formid: int, completedocument: bo
                 adoptableanimals = asm3.animal.get_animals_adoptable_namecode(dbo)
                 adoptableanimals = sorted(adoptableanimals, key=lambda k: k["ANIMALNAME"])
             for a in adoptableanimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
             h.append('<img class="asm-onlineform-thumbnail" ' \
@@ -643,7 +652,7 @@ def _get_onlineform_html_legacy(dbo: Database, formid: int, completedocument: bo
                 fosteranimals = asm3.animal.get_animals_on_foster_namecode(dbo)
                 fosteranimals = sorted(fosteranimals, key=lambda k: k["ANIMALNAME"])
             for a in fosteranimals:
-                if f.SPECIESID and f.SPECIESID > 0 and a.SPECIESID != f.SPECIESID: continue
+                if not animal_matches_field(f, a): continue
                 h.append(f'<option data-id="{a.ID}" value="{asm3.html.escape(a.ANIMALNAME)}::{a.SHELTERCODE}">{a.ANIMALNAME} ({a.SPECIESNAME} - {a.SHELTERCODE})</option>')
             h.append('</select>')
             h.append('<img class="asm-onlineform-thumbnail" ' \
@@ -1127,6 +1136,7 @@ def clone_onlineform(dbo: Database, username: str, formid: int) -> int:
             "VisibleIf":        ff.VISIBLEIF,
             "Lookups":          ff.LOOKUPS,
             "SpeciesID":        ff.SPECIESID,
+            "AnimalFlag":       asm3.utils.nulltostr(ff.ANIMALFLAG),
             "*Tooltip":         asm3.utils.nulltostr(ff.TOOLTIP)
         })
     return nfid
@@ -1151,6 +1161,7 @@ def insert_onlineformfield_from_form(dbo: Database, username: str, post: PostedD
         "Mandatory":        post.boolean("mandatory"),
         "Lookups":          post["lookups"],
         "SpeciesID":        post.integer("species"),
+        "AnimalFlag":       post["animalflag"],
         "VisibleIf":        post["visibleif"],
         "*Tooltip":         asm3.utils.iif(post.integer("fieldtype") == FIELDTYPE_RAWMARKUP, post["rawmarkup"], post["tooltip"]),
         "ValidationRule":   post.integer("validationrule")
@@ -1175,6 +1186,7 @@ def update_onlineformfield_from_form(dbo: Database, username: str, post: PostedD
         "Mandatory":        post.boolean("mandatory"),
         "Lookups":          post["lookups"],
         "SpeciesID":        post.integer("species"),
+        "AnimalFlag":       post["animalflag"],
         "VisibleIf":        post["visibleif"],
         "ValidationRule":   post.integer("validationrule"),
         "*Tooltip":         asm3.utils.iif(post.integer("fieldtype") == FIELDTYPE_RAWMARKUP, post["rawmarkup"], post["tooltip"]),
