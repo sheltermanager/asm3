@@ -1633,7 +1633,7 @@ def update_location_boarding_today(dbo: Database) -> None:
     Checks all boarding records and those that start today to update the location on their animals.
     """
     rows = dbo.query("SELECT AnimalID, ShelterLocation, ShelterLocationUnit FROM animalboarding " \
-        "WHERE InDateTime >= ? AND OutDateTime < ?", [ dbo.today(), dbo.today(offset=1) ])
+        "WHERE InDateTime >= ? AND InDateTime < ?", [ dbo.today(), dbo.today(offset=1) ])
     asm3.al.debug("%s boarding records start today" % len(rows), "financial.update_location_boarding_today", dbo)
     for r in rows:
         asm3.animal.update_location_unit(dbo, "system", r.ANIMALID, r.SHELTERLOCATION, r.SHELTERLOCATIONUNIT, returnactivemovement=False)
