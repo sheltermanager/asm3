@@ -4644,8 +4644,12 @@ def clone_from_template(dbo: Database, username: str, animalid: int, datebrought
         if copyfrom.holduntildate is not None:
             p["HoldUntilDate"] = adjust_date(copyfrom.holduntildate)
         else:
-            # Use the hold for X days configuration option if there's no hold until date
-            p["HoldUntilDate"] = add_days(templatedate, asm3.configuration.auto_remove_hold_days(dbo))
+            # Use the hold for X days configuration option if there's no hold until date.
+            # Count from the new animal's intake date, which is what the option means -
+            # "Cancel holds on animals this many days after the brought in date".
+            holddays = asm3.configuration.auto_remove_hold_days(dbo)
+            if holddays > 0:
+                p["HoldUntilDate"] = add_days(datebroughtin, holddays)
     dbo.update("animal", animalid, p)
     # Additional Fields (don't include newrecord ones or ones with default values as they are already set by the new animal screen)
     for af in dbo.query("SELECT a.* FROM additional a INNER JOIN additionalfield af ON af.ID = a.AdditionalFieldID " \
