@@ -260,6 +260,64 @@ If you are ever locked out of your account because your mobile device is no
 longer available, you can disable 2FA by resetting your password from either
 the login screen, or via :menuselection:`Settings --> System user accounts`
 
+.. _Single sign-on:
+
+Single sign-on
+^^^^^^^^^^^^^^
+
+Users can log in with the account they already have at an OpenID Connect
+provider such as Microsoft Entra ID, Google, Okta or Keycloak. 
+
+Single sign-on is set per user account. Edit the user and set "Single sign-on"
+to Yes. That user then logs in with the "Login with single sign-on" link on the
+login screen and their ASM password stops working everywhere, including the
+Service API and the password reset link. ASM does not ask them for a 2FA code
+either, that is left to the provider. IP restrictions and "Can Login" still
+apply. User accounts with "Single sign-on" set to No keep logging in with a
+password.
+
+ASM never creates user accounts from a single sign-on login. The user account
+has to exist first and its email address has to match what the provider sends
+(upper and lower case do not matter). For most providers that is the address
+the person signs in with, so a person who signs in as jane@example.org needs
+jane@example.org as the email address of their ASM user account. Their username
+can be anything. 
+
+You cannot save a user account with "Single sign-on" set to Yes if it has no
+email address, or if another single sign-on user account already has the same
+one. Users who log in with single sign-on cannot change their own email address
+under "Change User Settings", it has to be done for them from
+:menuselection:`Settings --> System user accounts`
+
+User accounts that call the Service API need a password, so leave "Single
+sign-on" set to No for them. On sheltermanager.com, the master user always logs
+in with a password.
+
+To set it up:
+
+1. Go to :menuselection:`Settings --> Options --> Security` and copy the
+   redirect URI shown at the bottom of the tab.
+
+2. Register ASM as a web application with your provider and give it that
+   redirect URI. The provider will give you a client ID and a client secret.
+
+3. Back on the Security tab, enter the issuer URL, client ID and client secret,
+   tick "Enable single sign-on with OpenID Connect" and save.
+
+4. Turn single sign-on on for one user account and test it in a different
+   browser before you change the rest. Stay logged in until you know it works. 
+
+For Microsoft Entra ID, the issuer URL is
+``https://login.microsoftonline.com/TENANT/v2.0`` where TENANT is your directory
+(tenant) ID.
+
+If your provider's client secrets expire, nobody can log in with single sign-on
+after the expiry date until you enter a new one.
+
+The login link only appears once ASM knows which database to check. If your
+login screen asks for a database or SM account, add it to the address
+(login?smaccount=myaccount) or type it in before following the link.
+
 User roles
 ----------
 

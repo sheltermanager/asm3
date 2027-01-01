@@ -1952,6 +1952,7 @@ def sql_structure(dbo: Database) -> str:
         fstr("ThemeOverride", True),
         fint("SiteID", True), 
         fint("DisableLogin", True),
+        fint("EnableSSO", True),
         fstr("LocationFilter", True),
         fint("RecordVersion", True)), False)
         

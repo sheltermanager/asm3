@@ -47,6 +47,13 @@ $(function() {
                                  _("User accounts that will only ever call the Service API should set this to No."),
                         options: '<option value="0">' + _("Yes") + '</option>' +
                         '<option value="1">' + _("No") + '</option>'},
+                    { json_field: "ENABLESSO", post_field: "enablesso", label: _("Single sign-on"),  type: "select", defaultval: "0", 
+                        hideif: function() { return !config.bool("SSOEnabled"); },
+                        callout: _("Set whether this user account logs in with single sign-on instead of a password.") + " " +
+                                 _("The email address has to match the one your single sign-on provider sends.") + " " + 
+                                 _("User accounts that call the Service API need a password and should set this to No."),
+                        options: '<option value="0">' + _("No") + '</option>' +
+                        '<option value="1">' + _("Yes") + '</option>'},
                     { json_field: "SUPERUSER", post_field: "superuser", label: _("Type"),  type: "select", defaultval: "0", 
                         callout: _("'Super' users automatically have all permissions granted, where 'Normal' users need one or more roles to grant them permissions"),
                         options: '<option value="0">' + _("Normal user") + '</option>' +
@@ -115,6 +122,7 @@ $(function() {
                         if (row.DISABLELOGIN == 1) { tags.push(_("Cannot Login")); }
                         if (row.SUPERUSER == 1) { tags.push(_("Superuser")); }
                         if (row.ENABLETOTP == 1) { tags.push(_("2FA Enabled")); }
+                        if (row.ENABLESSO == 1) { tags.push(_("Single sign-on")); }
                         if (row.LOCALEOVERRIDE && row.LOCALEOVERRIDE != config.str("Locale")) { tags.push(row.LOCALEOVERRIDE); }
                         return tags.join(", ");
                         }},

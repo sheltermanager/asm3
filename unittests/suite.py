@@ -34,6 +34,7 @@ import unittests.test_publish
 import unittests.test_reports
 import unittests.test_search
 import unittests.test_service
+import unittests.test_sso
 import unittests.test_stock
 import unittests.test_template
 import unittests.test_users
@@ -108,6 +109,7 @@ fullsuite = [
     lt(unittests.test_reports),
     lt(unittests.test_search),
     lt(unittests.test_service),
+    lt(unittests.test_sso),
     lt(unittests.test_stock),
     lt(unittests.test_template),
     lt(unittests.test_users),

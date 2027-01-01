@@ -319,6 +319,7 @@ def authenticate(dbo: Database, username: str, password: str) -> ResultRow:
     """
     Authenticates whether a username and password are valid.
     Returns None if authentication failed, or a user row
+    User accounts that login with single sign-on cannot use a password.
     """
     username = username.upper()
     # Do not use any login inputs directly in database queries
@@ -327,8 +328,17 @@ def authenticate(dbo: Database, username: str, password: str) -> ResultRow:
             dbpassword = u.PASSWORD.strip()
             if verify_password(password, dbpassword):
                 u = dbo.query("SELECT * FROM users WHERE ID=?", [u.ID])
-                if len(u) == 1: return u[0]
+                if len(u) == 1 and not is_sso_user(dbo, u[0]): return u[0]
     return None
+
+def is_sso_user(dbo: Database, user: ResultRow) -> bool:
+    """
+    Returns True if this user account logs in with single sign-on. 
+    Always False for the sheltermanager.com master user, who has to have a password.
+    user: A row from the user table
+    """
+    if "ENABLESSO" not in user or user.ENABLESSO != 1: return False
+    return not asm3.smcom.is_master_user(user.USERNAME, dbo.name())
 
 def authenticate_ip(user: str, remoteip: str) -> bool:
     """
@@ -722,6 +732,22 @@ def get_location_filter(dbo: Database, user: str) -> str:
     """
     return dbo.query_string("SELECT LocationFilter FROM users WHERE UserName LIKE ?", [user])
 
+def check_sso_email(dbo: Database, post: PostedData, userid: int = 0) -> None:
+    """
+    Checks that a user account being saved with single sign-on turned on has an email 
+    address and that no other single sign-on user account is using it (the email address
+    is how we find the user account at login). Throws an ASMValidationError if not.
+    userid: The user account being saved, 0 for a new one
+    """
+    if post.integer("enablesso") != 1: return
+    l = dbo.locale
+    email = post["email"].strip()
+    if email == "":
+        raise asm3.utils.ASMValidationError(asm3.i18n._("An email address is needed for single sign-on", l))
+    for u in dbo.query("SELECT ID, UserName, EmailAddress FROM users WHERE EnableSSO = 1 AND ID <> ?", [userid]):
+        if u.EMAILADDRESS is not None and u.EMAILADDRESS.strip().lower() == email.lower():
+            raise asm3.utils.ASMValidationError(asm3.i18n._("Email address is already used by single sign-on user '{0}'", l).format(u.USERNAME))
+
 def insert_user_from_form(dbo: Database, username: str, post: PostedData) -> int:
     """
     Creates a user record from posted form data. Uses
@@ -732,6 +758,7 @@ def insert_user_from_form(dbo: Database, username: str, post: PostedData) -> int
     l = dbo.locale
     if 0 != dbo.query_int("SELECT COUNT(*) FROM users WHERE LOWER(UserName) LIKE LOWER(?)", [post["username"]]):
         raise asm3.utils.ASMValidationError(asm3.i18n._("Username '{0}' already exists", l).format(post["username"]))
+    check_sso_email(dbo, post)
 
     nuserid = dbo.insert("users", {
         "UserName":             post["username"],
@@ -742,6 +769,7 @@ def insert_user_from_form(dbo: Database, username: str, post: PostedData) -> int
         "OTPSecret":            asm3.utils.otp_secret(),
         "SuperUser":            post.integer("superuser"),
         "DisableLogin":         post.integer("disablelogin"),
+        "EnableSSO":            post.integer("enablesso"),
         "RecordVersion":        0,
         "SecurityMap":          "dummy",
         "OwnerID":              post.integer("person"),
@@ -783,6 +811,7 @@ def update_user_settings(dbo: Database, username: str, email: str = "", realname
                          theme: str = "", signature: str = "", twofavalidcode: str = "", twofavalidpassword: str = "", defaultstocklocationid: int = 0, defaultstockusagetypeid: int = 0) -> None:
     """
     Updates the user account settings for email, name, locale, theme and signature.
+    The email is not changed for a user account that logs in with single sign-on.
     if twofavalidcode is set and valid, EnableTOTP is set to 1
     if twofavalidpassword is set and valid, EnableTOTP is set to 0
     """
@@ -792,7 +821,10 @@ def update_user_settings(dbo: Database, username: str, email: str = "", realname
         "ThemeOverride":            theme,
         "LocaleOverride":           locale
     }
-    user = dbo.first_row(dbo.query("SELECT ID, Password, OTPSecret, EnableTOTP FROM users WHERE Username = ?", [username]))
+    user = dbo.first_row(dbo.query("SELECT * FROM users WHERE Username = ?", [username]))
+    # sso users are matched on email at login so they don't get to change their own,
+    # it has to be done from the system users screen
+    if is_sso_user(dbo, user): del values["EmailAddress"]
     if twofavalidcode != "":
         if twofavalidcode == str(asm3.utils.totp(user.OTPSECRET)):
             asm3.al.debug(f"{user}: valid 2fa code given, enabling 2FA/TOTP", "users.update_user_settings", dbo)
@@ -822,7 +854,8 @@ def update_user_from_form(dbo: Database, username: str, post: PostedData) -> Non
     role ids) to create userrole records.
     """
     userid = post.integer("userid")
-    dbo.update("users", userid, {
+    check_sso_email(dbo, post, userid)
+    values = {
         "RealName":         post["realname"],
         "EmailAddress":     post["email"],
         "SuperUser":        post.integer("superuser"),
@@ -831,7 +864,11 @@ def update_user_from_form(dbo: Database, username: str, post: PostedData) -> Non
         "SiteID":           post.integer("site"),
         "LocationFilter":   post["locationfilter"],
         "IPRestriction":    post["iprestriction"]
-    }, username, setLastChanged=False)
+    }
+    # The single sign-on field is hidden when sso is not enabled in the options,
+    # leave the value alone if we were not sent it.
+    if "enablesso" in post: values["EnableSSO"] = post.integer("enablesso")
+    dbo.update("users", userid, values, username, setLastChanged=False)
 
     dbo.delete("userrole", "UserID=%d" % userid)
     roles = post["roles"].strip()
@@ -941,6 +978,84 @@ def update_session(dbo: Database, session: Session, username: str) -> None:
         session.visibleanimalids = ",".join(va)
     session.config_ts = asm3.i18n.format_date(asm3.i18n.now(), "%Y%m%d%H%M%S")
 
+def start_session(dbo: Database, session: Session, user: ResultRow, remoteip: str, useragent: str, path: str, 
+                  nologconnection: bool = False, force2fa: bool = False) -> bool:
+    """
+    Sets up the session for a user who has been authenticated and records the login.
+    user: A row from the user table
+    nologconnection: True to not record the login in the audit trail
+    force2fa: True if the user should be made to enable 2FA before they can do anything else
+    Returns False if the session could not be set up.
+    """
+    try:
+        dbo.locked = asm3.configuration.smdb_locked(dbo)
+        dbo.timezone = asm3.configuration.timezone(dbo)
+        dbo.timezone_dst = asm3.configuration.timezone_dst(dbo)
+        dbo.installpath = path
+        dbo.locale = asm3.configuration.locale(dbo)
+        session.nologconnection = nologconnection
+        session.force2fa = force2fa
+        update_session(dbo, session, user.USERNAME)
+    except:
+        asm3.al.error("failed setting up session: %s" % str(sys.exc_info()[0]), "users.start_session", dbo, sys.exc_info())
+        return False
+
+    try:
+        # Mark the user logged in
+        if not nologconnection: 
+            asm3.audit.login(dbo, user.USERNAME, remoteip, useragent)
+        asm3.al.info("%s logged in" % user.USERNAME, "users.login", dbo)
+        update_user_activity(dbo, user.USERNAME)
+    except:
+        asm3.al.error("failed updating user activity: %s" % str(sys.exc_info()[0]), "users.start_session", dbo, sys.exc_info())
+
+    return True
+
+def sso_login(dbo: Database, session: Session, email: str, remoteip: str, useragent: str, path: str) -> str:
+    """
+    Performs a login for a user who has been authenticated by the single sign-on 
+    provider and sets up the user's session.
+    email: The email address the provider gave us. It has to match the email address of one
+           user account that has single sign-on turned on. User accounts are never created here.
+    2FA is not checked or forced, that is up to the provider.
+    Returns the username on successful login, or:
+        FAIL        - no single sign-on user account for email (or more than one), or it cannot login
+        BADIP       - The user account is not allowed to login from this IP address
+    """
+    if email is None or email.strip() == "":
+        return "FAIL"
+    email = email.strip().upper()
+    matches = []
+    # Do not use any login inputs directly in database queries
+    for u in dbo.query("SELECT * FROM users"):
+        if is_sso_user(dbo, u) and u.EMAILADDRESS is not None and email == u.EMAILADDRESS.strip().upper():
+            matches.append(u)
+
+    if len(matches) == 0:
+        asm3.al.error("no single sign-on user account with email %s from %s [%s]" % (email, remoteip, useragent), "users.sso_login", dbo)
+        return "FAIL"
+
+    if len(matches) > 1:
+        asm3.al.error("more than one single sign-on user account has email %s (%s), from %s [%s]" % (email, ", ".join([ u.USERNAME for u in matches ]), remoteip, useragent), "users.sso_login", dbo)
+        return "FAIL"
+
+    user = matches[0]
+
+    if "DISABLELOGIN" in user and user.DISABLELOGIN == 1:
+        asm3.al.error("user %s from %s [%s] failed as account has logins disabled" % (user.USERNAME, remoteip, useragent), "users.sso_login", dbo)
+        return "FAIL"
+
+    if not authenticate_ip(user, remoteip):
+        asm3.al.error("user %s from %s [%s] failed ip restriction check '%s'" % (user.USERNAME, remoteip, useragent, user.IPRESTRICTION), "users.sso_login", dbo)
+        return "BADIP"
+
+    asm3.al.info("%s successfully authenticated with single sign-on from %s [%s]" % (user.USERNAME, remoteip, useragent), "users.sso_login", dbo)
+
+    if not start_session(dbo, session, user, remoteip, useragent, path):
+        return "FAIL"
+
+    return user.USERNAME
+
 def web_login(post: PostedData, session: Session, remoteip: str, useragent: str, path: str, use2fa: bool = True) -> str:
     """
     Performs a login and sets up the user's session.
@@ -1004,29 +1119,11 @@ def web_login(post: PostedData, session: Session, remoteip: str, useragent: str,
 
     asm3.al.info("%s successfully authenticated from %s [%s]" % (username, remoteip, useragent), "users.web_login", dbo)
 
-    try:
-        dbo.locked = asm3.configuration.smdb_locked(dbo)
-        dbo.timezone = asm3.configuration.timezone(dbo)
-        dbo.timezone_dst = asm3.configuration.timezone_dst(dbo)
-        dbo.installpath = path
-        dbo.locale = asm3.configuration.locale(dbo)
-        session.nologconnection = nologconnection
-        session.force2fa = False
-        if use2fa:
-            session.force2fa = not asm3.smcom.is_master_user(user.USERNAME, dbo.name()) and asm3.configuration.force_2fa(dbo) and onetimepass == ""
-        update_session(dbo, session, user.USERNAME)
-    except:
-        asm3.al.error("failed setting up session: %s" % str(sys.exc_info()[0]), "users.web_login", dbo, sys.exc_info())
+    force2fa = False
+    if use2fa:
+        force2fa = not asm3.smcom.is_master_user(user.USERNAME, dbo.name()) and asm3.configuration.force_2fa(dbo) and onetimepass == ""
+    if not start_session(dbo, session, user, remoteip, useragent, path, nologconnection, force2fa):
         return "FAIL"
-
-    try:
-        # Mark the user logged in
-        if not nologconnection: 
-            asm3.audit.login(dbo, username, remoteip, useragent)
-        asm3.al.info("%s logged in" % user.USERNAME, "users.login", dbo)
-        update_user_activity(dbo, user.USERNAME)
-    except:
-        asm3.al.error("failed updating user activity: %s" % str(sys.exc_info()[0]), "users.web_login", dbo, sys.exc_info())
 
     try:
         # Did the user request "remember me"? If so, generate a token

@@ -1312,6 +1312,24 @@ Security
   The "View Roles" control allows a user to specify exactly which
   users can see the person record.    
 
+* Enable single sign-on with OpenID Connect: If set, user accounts that have
+  "Single sign-on" set to Yes log in at your OpenID Connect provider and their
+  ASM password stops working. See :ref:`Single sign-on`. The issuer URL, client
+  ID and client secret all have to be filled in for it to work.
+
+* Issuer URL: The address of your provider. ASM reads the provider's settings
+  from /.well-known/openid-configuration below this address. It has to be a
+  https address.
+
+* Client ID, Client Secret: The values your provider gave you when you
+  registered ASM with it. The secret is not sent to the browsers of users
+  who cannot change system options.
+
+* Claim to match with the user's email address: The item in the provider's
+  response that is compared with the email address of the user account. The
+  default of preferred_username is the address the person signs in with at most
+  providers. 
+
 Service API
 -----------
 

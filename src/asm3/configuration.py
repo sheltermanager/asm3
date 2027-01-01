@@ -438,6 +438,8 @@ DEFAULTS = {
     "SMTPOverride": "No",
     "SMTPPort": "25",
     "SMTPReplyAsFrom": "No",
+    "SSOEmailClaim": "preferred_username",
+    "SSOEnabled": "No",
     "SoftReleases": "No",
     "SoftReleaseOnShelter": "No",
     "StickyTableHeaders": "Yes",
@@ -1846,6 +1848,21 @@ def square_access_token(dbo: Database) -> str:
 
 def square_location_id(dbo: Database) -> str:
     return cstring(dbo, "SquareLocationID")
+
+def sso_client_id(dbo: Database) -> str:
+    return cstring(dbo, "SSOClientID").strip()
+
+def sso_client_secret(dbo: Database) -> str:
+    return cstring(dbo, "SSOClientSecret").strip()
+
+def sso_email_claim(dbo: Database) -> str:
+    return cstring(dbo, "SSOEmailClaim", DEFAULTS["SSOEmailClaim"]).strip()
+
+def sso_enabled(dbo: Database) -> bool:
+    return cboolean(dbo, "SSOEnabled", DEFAULTS["SSOEnabled"] == "Yes")
+
+def sso_issuer(dbo: Database) -> str:
+    return cstring(dbo, "SSOIssuer").strip()
 
 def stripe_key(dbo: Database) -> str:
     return cstring(dbo, "StripeKey")
