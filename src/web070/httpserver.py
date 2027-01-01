@@ -187,6 +187,7 @@ class StaticApp(SimpleHTTPRequestHandler):
         self.environ = environ
         self.start_response = start_response
         self.directory = os.getcwd()
+        self.extra_response_headers = None # needed by SimpleHTTPRequestHandler in Python 3.15+
 
     def send_response(self, status, msg=""):
         # the int(status) call is needed because in Py3 status is an enum.IntEnum and we need the integer behind
