@@ -11,6 +11,7 @@ import hashlib
 import os
 import pickle
 import re
+import stat
 import threading
 import time
 
@@ -41,11 +42,35 @@ def _lrunpickle(fname: str) -> None:
             return pickle.load(fd)
 
 def _lwpickle(fname: str, o: Any) -> None:
-    """ Pickles and writes o to fname, using flock to lock the file """
-    with threadlock:
-        with open(fname, "wb") as fd:
-            fcntl.flock(fd, fcntl.LOCK_EX)
+    """
+    Pickles o to a temporary file, then moves it to fname. This way, nothing can read
+    half an entry, and we can replace an entry that was written by another user.
+    """
+    tmpname = "%s.%s" % (fname, os.urandom(8).hex())
+    try:
+        with open(tmpname, "xb") as fd:
             pickle.dump(o, fd)
+        _match_folder_owner(tmpname)
+        os.replace(tmpname, fname)
+    finally:
+        if os.path.exists(tmpname): os.unlink(tmpname)
+
+def _match_folder_owner(path: str) -> None:
+    """
+    cron.py is often run as root, while the web application runs as another user.
+    If we are root and path belongs to root, give it to the owner of the folder
+    that contains it so that the web application can still write to the cache.
+    Symlinks and files with more than one hard link are left alone, because they
+    can lead to something outside the cache.
+    """
+    if os.geteuid() != 0: return
+    folder = os.stat(os.path.dirname(path)) # follow symlinks, as DISK_CACHE can be one
+    st = os.lstat(path)
+    if folder.st_uid != 0 and st.st_uid == 0 and (stat.S_ISDIR(st.st_mode) or (stat.S_ISREG(st.st_mode) and st.st_nlink == 1)):
+        try:
+            os.lchown(path, folder.st_uid, folder.st_gid)
+        except OSError as err: # eg: root without CAP_CHOWN in a container, still save the entry
+            asm3.al.error("%s: %s" % (path, err), "cachedisk._match_folder_owner")
 
 def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     """
@@ -67,8 +92,9 @@ def _getfilename(key: str, path: str, mkpath: bool = False) -> str:
     if path != "":
         path = _sanitise_path(path)
         path = os.path.join(DISK_CACHE, path)
-        if mkpath and not os.path.exists(path):
-            os.mkdir(path)
+        if mkpath:
+            if not os.path.exists(path): os.mkdir(path)
+            _match_folder_owner(path)
     else:
         path = DISK_CACHE
     fname = os.path.join(path, key)

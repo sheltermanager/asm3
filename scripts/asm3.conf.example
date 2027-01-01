@@ -60,7 +60,8 @@ dbfs_store = database
 # dbfs_filestorage_folder = 
 
 # The directory to use to cache elements on disk. Must already exist
-# as the application will not attempt to create it.
+# as the application will not attempt to create it. It should be owned by
+# the user the web application runs as, even if cron.py is run as root.
 disk_cache = /tmp/asm_disk_cache
 
 # Cache results of the most common, less important queries for
