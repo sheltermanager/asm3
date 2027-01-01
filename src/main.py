@@ -8406,6 +8406,12 @@ class sql(JSONEndpoint):
         sql = o.post["sql"].strip()
         return self.exec_sql(o.dbo, o.user, sql)
 
+    def post_execcsv(self, o):
+        return self.sql_csv_export(o, o.post["sql"].strip(), check_updates=True)
+
+    def post_execcsvfile(self, o):
+        return self.sql_csv_export(o, asm3.utils.bytes2str(o.post.filedata()), check_updates=False)
+
     def post_execfile(self, o):
         sql = asm3.utils.bytes2str(o.post.filedata())
         self.content_type("text/plain")
@@ -8427,22 +8433,50 @@ class sql(JSONEndpoint):
         if q.find("where") == -1 and (q.startswith("delete") or q.startswith("update")):
             raise Exception("Forbidden: DELETE or UPDATE")
 
+    def run_sql_until_select(self, dbo, user, sql, check_updates=True):
+        """ Runs statements in order until a SELECT (or SHOW/WITH) is reached. Returns rowset and rows affected by any earlier statements. """
+        rowsaffected = 0
+        for q in dbo.split_queries(sql):
+            if q == "": continue
+            q = self.substitute_report_tokens(dbo, user, q)
+            ql = q.lower()
+            asm3.al.info("%s query: %s" % (user, q), "main.sql", dbo)
+            if ql.startswith("select") or ql.startswith("show") or ql.startswith("with"):
+                return dbo.query(q), rowsaffected
+            elif ql.startswith("insert"):
+                rowsaffected += dbo.execute(q)
+            else:
+                if check_updates:
+                    self.check_update_query(ql)
+                rowsaffected += dbo.execute(q)
+        return None, rowsaffected
+
+    def csv_for_rows(self, o, rows):
+        self.content_type("text/csv")
+        self.content_disposition("attachment", "sql", "csv", "sql.csv")
+        if len(rows) == 0:
+            return asm3.utils.csv_generator(o.locale, [], cols=[], includeheader=False)
+        return asm3.utils.csv_generator(o.locale, rows, includeheader=True)
+
+    def sql_csv_export(self, o, sql, check_updates=True):
+        l = o.dbo.locale
+        try:
+            rows, _ = self.run_sql_until_select(o.dbo, o.user, sql, check_updates)
+            if rows is None:
+                raise asm3.utils.ASMValidationError(_("Only SELECT queries can be exported to CSV.", l))
+            return self.csv_for_rows(o, rows)
+        except asm3.utils.ASMValidationError:
+            raise
+        except Exception as err:
+            asm3.al.error("%s" % str(err), "main.sql", o.dbo)
+            raise asm3.utils.ASMValidationError(str(err))
+
     def exec_sql(self, dbo, user, sql):
         l = dbo.locale
-        rowsaffected = 0
         try:
-            for q in dbo.split_queries(sql):
-                if q == "": continue
-                q = self.substitute_report_tokens(dbo, user, q)
-                ql = q.lower()
-                asm3.al.info("%s query: %s" % (user, q), "main.sql", dbo)
-                if ql.startswith("select") or ql.startswith("show") or ql.startswith("with"):
-                    return asm3.html.table(dbo.query(q))
-                elif ql.startswith("insert"):
-                    rowsaffected += dbo.execute(q)
-                else:
-                    self.check_update_query(ql)
-                    rowsaffected += dbo.execute(q)
+            rows, rowsaffected = self.run_sql_until_select(dbo, user, sql, check_updates=True)
+            if rows is not None:
+                return asm3.html.table(rows)
             return _("{0} rows affected.", l).format(rowsaffected)
         except Exception as err:
             asm3.al.error("%s" % str(err), "main.sql", dbo)

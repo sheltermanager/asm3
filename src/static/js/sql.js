@@ -21,6 +21,12 @@ $(function() {
                         $("#button-exec").focus(); 
                         sql.exec();
                     } },
+                { id: "csv", text: _("Export CSV"), tooltip: _("Download the results of the SQL below as a CSV file"), icon: "save",
+                    click: function() {
+                        $("#button-csv").focus();
+                        $("#sqlcsv").val($("#sql").sqleditor("value"));
+                        $("#sqlcsvform").submit();
+                    } },
                 { id: "script", text: _("Execute Script"), tooltip: _("Upload an SQL script"), icon: "sql", 
                     click: function() {
                         $("#dialog-script").dialog("open");
@@ -50,6 +56,10 @@ $(function() {
                 ];
             return [
                 this.render_scriptdialog(),
+                '<form id="sqlcsvform" class="hidden" action="sql" method="post" target="_blank">',
+                '<input type="hidden" name="mode" value="execcsv" />',
+                '<textarea id="sqlcsv" name="sql"></textarea>',
+                '</form>',
                 html.content_header(_("SQL Interface")),
                 '<div id="dialog-dump" class="hidden" title="' + html.title(_("Confirm")) + '">',
                 _("Exporting the complete database can take some time and generate a very large file, are you sure?") + "<br />" +
@@ -68,7 +78,7 @@ $(function() {
             return [
                 '<div id="dialog-script" style="display: none" title="' + html.title(_("Execute Script")) + '">',
                 '<form id="sqlfileform" action="sql" method="post" enctype="multipart/form-data">',
-                '<input name="mode" value="execfile" type="hidden" />',
+                '<input id="sqlfilemode" name="mode" value="execfile" type="hidden" />',
                 '<label for="sqlfile">' + _("Script") + ' <input id="sqlfile" type="file" name="filechooser" /></label>',
                 '</form>',
                 '</div>'
@@ -151,7 +161,17 @@ $(function() {
             let b = { };
             b[_("Execute Script")] = function() {
                 if (!validate.notblank([ "sqlfile" ])) { return; }
+                $("#sqlfilemode").val("execfile");
+                $("#sqlfileform").removeAttr("target");
                 $("#sqlfileform").submit();
+            };
+            b[_("Export CSV")] = function() {
+                if (!validate.notblank([ "sqlfile" ])) { return; }
+                $("#sqlfilemode").val("execcsvfile");
+                $("#sqlfileform").attr("target", "_blank");
+                $("#sqlfileform").submit();
+                $("#sqlfilemode").val("execfile");
+                $("#sqlfileform").removeAttr("target");
             };
             b[_("Cancel")] = function() {
                 $("#dialog-script").dialog("close");
